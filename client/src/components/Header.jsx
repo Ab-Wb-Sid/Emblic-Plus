@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 
 export const NAV = [
   ["/", "home", "Home"], ["/", "about", "About"], ["/", "benefits", "Benefits"],
-  ["/", "ingredients", "Ingredients"], ["/shop", "", "Shop"], ["/", "reviews", "Reviews"]
+  ["/ingredients", "", "Ingredients"], ["/shop", "", "Shop"], ["/", "reviews", "Reviews"]
 ];
 
 export default function Header() {
@@ -36,7 +36,7 @@ export default function Header() {
     return () => io.disconnect();
   }, [isHome]);
 
-  const isActive = (to, hash) => (to === "/shop" ? pathname.startsWith("/shop") : isHome && hash === section);
+  const isActive = (to, hash) => (!hash ? pathname.startsWith(to) : isHome && hash === section);
 
   return (
     <header className={`header ${isHome ? "header--over" : ""} ${scrolled ? "scrolled" : ""}`} id="header">

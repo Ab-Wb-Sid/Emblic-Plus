@@ -9,6 +9,7 @@ import OrderDone from "./pages/OrderDone.jsx";
 import Track from "./pages/Track.jsx";
 import { Login, Register } from "./pages/Auth.jsx";
 import Account from "./pages/Account.jsx";
+import Ingredients from "./pages/Ingredients.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="shop" element={<Shop />} />
+        <Route path="ingredients" element={<Ingredients />} />
         <Route path="product/:slug" element={<Product />} />
         <Route path="cart" element={<Cart />} />
         <Route path="checkout" element={<Checkout />} />

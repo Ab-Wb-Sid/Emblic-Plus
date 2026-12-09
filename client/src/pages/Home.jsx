@@ -4,6 +4,7 @@ import ProductCard, { ProductSkeletons } from "../components/ProductCard.jsx";
 import { useShop } from "../context/ShopContext.jsx";
 import { api } from "../api.js";
 import { money, useSeo } from "../utils.js";
+import { FEATURED, INGREDIENTS, CAT_STYLE } from "../data/ingredients.js";
 
 function NewsletterForm() {
   const [email, setEmail] = useState("");
@@ -33,7 +34,7 @@ function NewsletterForm() {
 }
 
 export default function Home() {
-  useSeo("", "Emblic Plus Hair Oil — a pure blend of amla, bhringraj, coconut and sesame oils for stronger, healthier hair.");
+  useSeo("", "Emblic Plus Hair Oil — a pure blend of amla, rosemary, black seed, coconut and 20+ more herbs and natural oils for stronger, healthier hair.");
   const { settings } = useShop();
   const [featured, setFeatured] = useState(null);
   const track = useRef();
@@ -145,40 +146,22 @@ export default function Home() {
       <div className="ingredients__intro">
         <p className="eyebrow">Natural Ingredients</p>
         <h2 className="section-title">The Power of Nature</h2>
-        <p>A unique blend of traditional herbs and natural oils known for their hair health benefits.</p>
-        <Link to="/product/hair-oil-200" className="btn btn-sm">Explore Ingredients <i className="fa-solid fa-arrow-right"></i></Link>
+        <p>A unique blend of {INGREDIENTS.length} traditional herbs, leaves, seeds and natural oils, plus a few secrets. Here are four of our stars.</p>
+        <Link to="/ingredients" className="btn btn-sm">Explore All Ingredients <i className="fa-solid fa-arrow-right"></i></Link>
       </div>
       <div className="ingredients__list">
-        <article className="ingredient">
-          <span className="ingredient__img"><img src="/images/ing-amla.jpg" alt="Fresh amla fruit" loading="lazy" /></span>
-          <h4>Amla Extract</h4><p>Rich in Vitamin C, boosts collagen &amp; strengthens hair.</p>
-        </article>
-        <article className="ingredient">
-          <span className="ingredient__img ingredient__img--svg" style={{ background: "#5f8a3e" }}>
-            <svg viewBox="0 0 80 80" aria-label="Bhringraj flower">
-              <g fill="#3e6b2a"><ellipse cx="18" cy="56" rx="16" ry="6" transform="rotate(-30 18 56)"/><ellipse cx="62" cy="58" rx="16" ry="6" transform="rotate(25 62 58)"/><ellipse cx="22" cy="24" rx="14" ry="5" transform="rotate(35 22 24)"/><ellipse cx="60" cy="22" rx="14" ry="5" transform="rotate(-35 60 22)"/></g>
-              <g fill="#fffdf6">
-                <ellipse cx="40" cy="26" rx="4" ry="11"/><ellipse cx="40" cy="54" rx="4" ry="11"/><ellipse cx="26" cy="40" rx="11" ry="4"/><ellipse cx="54" cy="40" rx="11" ry="4"/>
-                <ellipse cx="30" cy="30" rx="4" ry="11" transform="rotate(-45 30 30)"/><ellipse cx="50" cy="50" rx="4" ry="11" transform="rotate(-45 50 50)"/><ellipse cx="50" cy="30" rx="4" ry="11" transform="rotate(45 50 30)"/><ellipse cx="30" cy="50" rx="4" ry="11" transform="rotate(45 30 50)"/>
-              </g>
-              <circle cx="40" cy="40" r="8" fill="#e7c55a"/><circle cx="40" cy="40" r="4" fill="#c89a2c"/>
-            </svg>
-          </span>
-          <h4>Bhringraj</h4><p>Stimulates hair growth &amp; reduces hair fall.</p>
-        </article>
-        <article className="ingredient">
-          <span className="ingredient__img ingredient__img--svg" style={{ background: "#f3ece0" }}>
-            <svg viewBox="0 0 80 80" aria-label="Coconut">
-              <circle cx="46" cy="34" r="22" fill="#6b4226"/><circle cx="40" cy="27" r="2" fill="#3d2414"/><circle cx="48" cy="24" r="2" fill="#3d2414"/><circle cx="45" cy="32" r="2" fill="#3d2414"/>
-              <path d="M8 46 a26 26 0 0 0 52 0 z" fill="#5a361d"/><path d="M12 46 a22 22 0 0 0 44 0 z" fill="#fffaf0"/><ellipse cx="34" cy="46" rx="26" ry="4" fill="#7a4a29"/><ellipse cx="34" cy="46" rx="22" ry="3" fill="#fdf7ea"/>
-            </svg>
-          </span>
-          <h4>Coconut Oil</h4><p>Deeply nourishes &amp; adds natural shine.</p>
-        </article>
-        <article className="ingredient">
-          <span className="ingredient__img"><img src="/images/ing-sesame.jpg" alt="Bowl of seeds" loading="lazy" /></span>
-          <h4>Sesame Oil</h4><p>Rich in nutrients, prevents breakage.</p>
-        </article>
+        {FEATURED.map((ing) => (
+          <Link key={ing.slug} to={{ pathname: "/ingredients", hash: `#${ing.slug}` }} className="ingredient">
+            {ing.slug === "amla" ? (
+              <span className="ingredient__img"><img src="/images/ing-amla.jpg" alt="Fresh amla fruit" loading="lazy" /></span>
+            ) : (
+              <span className="ingredient__img ingredient__img--icon" style={{ background: CAT_STYLE[ing.category].bg }} aria-hidden="true">
+                <i className={`fa-solid ${ing.icon || CAT_STYLE[ing.category].icon}`} />
+              </span>
+            )}
+            <h4>{ing.name}</h4><p>{ing.home}</p>
+          </Link>
+        ))}
       </div>
     </div>
   </section>

@@ -1,0 +1,82 @@
+import Order from "../models/Order.js";
+import Product from "../models/Product.js";
+import Coupon from "../models/Coupon.js";
+import Counter from "../models/Counter.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { badRequest, conflict, notFound } from "../utils/ApiError.js";
+import { buildQuote } from "../services/quote.js";
+import { toOrderDTO } from "../utils/dto.js";
+
+const digits = (s = "") => String(s).replace(/\D/g, "").slice(-10);
+
+export const createOrder = asyncHandler(async (req, res) => {
+  const { items, couponCode, customer, shipping, paymentMethod } = req.body;
+
+  // 1. Price everything on the server. Client-sent prices don't exist in this API.
+  const q = await buildQuote(items, couponCode);
+  if (q.removed.length) throw badRequest("Some products are no longer available. Please review your cart.");
+  const short = q.lines.find((l) => !l.inStock);
+  if (short) throw conflict(short.stock > 0 ? `Only ${short.stock} of ${short.name} left in stock.` : `${short.name} is out of stock.`);
+  if (couponCode && !q.couponApplied) throw badRequest(q.couponError || "That code isn't valid.");
+
+  // 2. Reserve stock with atomic conditional updates (two shoppers can't both take the last bottle).
+  const reserved = [];
+  let couponReserved = false;
+  try {
+    for (const l of q.lines) {
+      const r = await Product.updateOne({ _id: l.product, isActive: true, stock: { $gte: l.qty } }, { $inc: { stock: -l.qty } });
+      if (r.modifiedCount !== 1) throw conflict(`Sorry, ${l.name} just sold out. Please update your cart.`);
+      reserved.push(l);
+    }
+    if (q.coupon) {
+      // increment first, then check the limit: a single atomic update, so two shoppers can't both take the last use
+      const c = await Coupon.findOneAndUpdate({ _id: q.coupon._id, isActive: true }, { $inc: { usedCount: 1 } }, { new: true });
+      if (!c) throw badRequest("That code isn't valid.");
+      if (c.usageLimit > 0 && c.usedCount > c.usageLimit) {
+        await Coupon.updateOne({ _id: c._id }, { $inc: { usedCount: -1 } });
+        throw badRequest("This code has been fully used.");
+      }
+      couponReserved = true;
+    }
+
+    // 3. Create the order (price captured per line, so later price edits never change old orders).
+    const seq = await Counter.next("order");
+    const order = await Order.create({
+      orderNumber: `EP-${String(seq).padStart(6, "0")}`,
+      user: req.user?._id || null,
+      items: q.lines.map(({ product, slug, name, size, image, price, qty }) => ({ product, slug, name, size, image, price, qty })),
+      customer,
+      shipping,
+      paymentMethod,
+      subtotal: q.subtotal,
+      discount: q.discount,
+      couponCode: q.couponCode,
+      shippingFee: q.shipping,
+      total: q.total,
+      statusHistory: [{ status: "pending", note: "Order placed" }]
+    });
+
+    res.status(201).json({
+      order: toOrderDTO(order),
+      bank: paymentMethod === "bank" ? q.settings.bank : null
+    });
+  } catch (err) {
+    // roll back whatever we reserved
+    await Promise.all(reserved.map((l) => Product.updateOne({ _id: l.product }, { $inc: { stock: l.qty } })));
+    if (couponReserved) await Coupon.updateOne({ _id: q.coupon._id, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } });
+    throw err;
+  }
+});
+
+/** Guest tracking: order number + the phone number used at checkout. */
+export const trackOrder = asyncHandler(async (req, res) => {
+  const { orderNumber, phone } = req.query;
+  const order = await Order.findOne({ orderNumber: String(orderNumber).toUpperCase() });
+  if (!order || digits(order.customer.phone) !== digits(phone)) throw notFound("We couldn't find an order with those details.");
+  res.json({ order: toOrderDTO(order) });
+});
+
+export const myOrders = asyncHandler(async (req, res) => {
+  const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(100);
+  res.json({ orders: orders.map(toOrderDTO) });
+});

@@ -1,0 +1,14 @@
+{
+  "name": "emblic-plus",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Emblic Plus — MERN e-commerce store with admin dashboard",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client && npm install --prefix admin",
+    "dev": "concurrently -n api,shop,admin -c green,cyan,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\" \"npm run dev --prefix admin\"",
+    "seed": "npm run seed --prefix server",
+    "test": "npm test --prefix server",
+    "build": "npm run build --prefix client && npm run build --prefix admin"
+  },
+  "devDependencies": { "concurrently": "^9.1.0" }
+}

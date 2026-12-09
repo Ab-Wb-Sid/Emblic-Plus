@@ -1,0 +1,32 @@
+export const API_BASE = import.meta.env.VITE_API_URL || "";
+
+export class ApiError extends Error {
+  constructor(status, message, errors) {
+    super(message);
+    this.status = status;
+    this.errors = errors || {};
+  }
+}
+
+async function request(path, { method = "GET", body } = {}) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/api${path}`, {
+      method,
+      credentials: "include",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined
+    });
+  } catch {
+    throw new ApiError(0, "Can't reach the server. Please check your connection and try again.");
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, data?.message || "Something went wrong", data?.errors);
+  return data;
+}
+
+export const api = {
+  get: (p) => request(p),
+  post: (p, body) => request(p, { method: "POST", body }),
+  patch: (p, body) => request(p, { method: "PATCH", body })
+};

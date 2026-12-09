@@ -1,0 +1,307 @@
+/**
+ * End-to-end API tests against a REAL MongoDB.
+ * Skipped unless TEST_MONGODB_URI is set, e.g.
+ *   TEST_MONGODB_URI=mongodb://127.0.0.1:27017/emblic-test npm test
+ * The database named in the URI is WIPED at the start. Never point it at production data.
+ */
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+
+const URI = process.env.TEST_MONGODB_URI;
+const skip = !URI && "set TEST_MONGODB_URI to run API tests";
+
+let server, base, Product, Coupon, User, Order, Settings;
+
+/** tiny fetch wrapper with its own cookie jar (one per "browser") */
+function browser() {
+  const jar = new Map();
+  return async (path, { method = "GET", body } = {}) => {
+    const res = await fetch(base + path, {
+      method,
+      headers: { "Content-Type": "application/json", cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    for (const c of res.headers.getSetCookie()) {
+      const [pair] = c.split(";");
+      const [k, ...v] = pair.split("=");
+      v.join("=") ? jar.set(k, v.join("=")) : jar.delete(k);
+    }
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+}
+
+const customerBody = { firstName: "Ayesha", lastName: "Khan", phone: "0300-1234567", email: "" };
+const shippingBody = { address: "House 12, Street 4, DHA", city: "Lahore", postal: "", notes: "" };
+const orderOf = (items, extra = {}) => ({ items, customer: customerBody, shipping: shippingBody, paymentMethod: "cod", ...extra });
+
+before(async () => {
+  if (skip) return;
+  process.env.MONGODB_URI = URI;
+  process.env.NODE_ENV = "test";
+  mongoose.set("strictQuery", true);
+  await mongoose.connect(URI);
+  await mongoose.connection.dropDatabase();
+
+  ({ default: Product } = await import("../models/Product.js"));
+  ({ default: Coupon } = await import("../models/Coupon.js"));
+  ({ default: User } = await import("../models/User.js"));
+  ({ default: Order } = await import("../models/Order.js"));
+  ({ default: Settings } = await import("../models/Settings.js"));
+
+  await Settings.get();
+  await Product.create([
+    { slug: "hair-oil-200", name: "Hair Oil", size: "200ml", category: "single", price: 1450, stock: 5, images: ["/images/p-single.jpg"], baseRating: 4.8, baseCount: 10, ratingAvg: 4.8, ratingCount: 10 },
+    { slug: "family-pack", name: "Family Pack", size: "3 x 200ml", category: "bundle", price: 3750, stock: 2, images: ["/images/p-family.jpg"] },
+    { slug: "hidden", name: "Hidden", category: "single", price: 100, stock: 9, isActive: false }
+  ]);
+  await Coupon.create([
+    { code: "EMBLIC10", type: "percent", value: 10 },
+    { code: "ONCE", type: "percent", value: 50, usageLimit: 1 }
+  ]);
+  await User.create({ name: "Admin", email: "admin@test.pk", role: "admin", passwordHash: await User.hash("AdminPass123") });
+
+  const { default: app } = await import("../app.js");
+  server = app.listen(0);
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  server?.close();
+  if (!skip) await mongoose.disconnect();
+});
+
+/* ---------------- catalog ---------------- */
+test("catalog lists only active products and supports sort + search", { skip }, async () => {
+  const api = browser();
+  const all = await api("/api/products");
+  assert.equal(all.status, 200);
+  assert.deepEqual(all.body.items.map((p) => p.slug).sort(), ["family-pack", "hair-oil-200"]);
+
+  const high = await api("/api/products?sort=high");
+  assert.equal(high.body.items[0].slug, "family-pack");
+  assert.equal((await api("/api/products?q=family")).body.total, 1);
+  assert.equal((await api("/api/products?category=single")).body.items.length, 1);
+  assert.equal((await api("/api/products/hidden")).status, 404);
+});
+
+test("regex characters in search are treated as plain text", { skip }, async () => {
+  const api = browser();
+  const r = await api("/api/products?q=.*");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.total, 0);
+});
+
+/* ---------------- quote ---------------- */
+test("quote prices from the database and applies coupon + shipping", { skip }, async () => {
+  const api = browser();
+  const r = await api("/api/cart/quote", { method: "POST", body: { items: [{ slug: "hair-oil-200", qty: 1 }], couponCode: "emblic10" } });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.subtotal, 1450);
+  assert.equal(r.body.discount, 145);
+  assert.equal(r.body.shipping, 250);
+  assert.equal(r.body.total, 1555);
+  assert.equal(r.body.couponCode, "EMBLIC10");
+});
+
+test("quote drops unknown/inactive products and reports a bad coupon without failing", { skip }, async () => {
+  const api = browser();
+  const r = await api("/api/cart/quote", { method: "POST", body: { items: [{ slug: "hidden", qty: 1 }, { slug: "hair-oil-200", qty: 1 }], couponCode: "NOPE" } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.removed, ["hidden"]);
+  assert.equal(r.body.discount, 0);
+  assert.match(r.body.couponError, /valid/);
+});
+
+/* ---------------- orders ---------------- */
+test("client-supplied prices and totals are ignored", { skip }, async () => {
+  const api = browser();
+  const r = await api("/api/orders", {
+    method: "POST",
+    body: orderOf([{ slug: "hair-oil-200", qty: 1, price: 1, total: 1 }], { total: 1, subtotal: 1, discount: 99999 })
+  });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.order.total, 1700); // 1450 + 250 shipping, whatever the browser claimed
+  assert.match(r.body.order.orderNumber, /^EP-\d{6}$/);
+  assert.equal((await Product.findOne({ slug: "hair-oil-200" })).stock, 4);
+});
+
+test("order validation reports field errors", { skip }, async () => {
+  const api = browser();
+  const r = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "hair-oil-200", qty: 1 }], { customer: { ...customerBody, phone: "12345" } }) });
+  assert.equal(r.status, 400);
+  assert.ok(r.body.errors["customer.phone"]);
+});
+
+test("cannot order more than is in stock, and stock is untouched on failure", { skip }, async () => {
+  const api = browser();
+  const before = (await Product.findOne({ slug: "family-pack" })).stock;
+  const r = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "family-pack", qty: 3 }]) });
+  assert.equal(r.status, 409);
+  assert.equal((await Product.findOne({ slug: "family-pack" })).stock, before);
+});
+
+test("a failed multi-item order rolls back the stock it had reserved", { skip }, async () => {
+  const api = browser();
+  const oil = (await Product.findOne({ slug: "hair-oil-200" })).stock;
+  await Product.updateOne({ slug: "family-pack" }, { stock: 0 });
+  const r = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "hair-oil-200", qty: 1 }, { slug: "family-pack", qty: 1 }]) });
+  assert.equal(r.status, 409);
+  assert.equal((await Product.findOne({ slug: "hair-oil-200" })).stock, oil);
+  await Product.updateOne({ slug: "family-pack" }, { stock: 2 });
+});
+
+test("two simultaneous orders for the last item: exactly one wins", { skip }, async () => {
+  await Product.updateOne({ slug: "family-pack" }, { stock: 1 });
+  const a = browser(), b = browser();
+  const [r1, r2] = await Promise.all([
+    a("/api/orders", { method: "POST", body: orderOf([{ slug: "family-pack", qty: 1 }]) }),
+    b("/api/orders", { method: "POST", body: orderOf([{ slug: "family-pack", qty: 1 }]) })
+  ]);
+  assert.deepEqual([r1.status, r2.status].sort(), [201, 409]);
+  assert.equal((await Product.findOne({ slug: "family-pack" })).stock, 0);
+  await Product.updateOne({ slug: "family-pack" }, { stock: 2 });
+});
+
+test("a coupon with a usage limit works once, then is refused", { skip }, async () => {
+  const api = browser();
+  const first = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "hair-oil-200", qty: 1 }], { couponCode: "ONCE" }) });
+  assert.equal(first.status, 201);
+  assert.equal(first.body.order.discount, 725);
+  const second = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "hair-oil-200", qty: 1 }], { couponCode: "ONCE" }) });
+  assert.equal(second.status, 400);
+});
+
+test("bank-transfer orders return the bank details", { skip }, async () => {
+  await Settings.updateOne({ key: "main" }, { "bank.bankName": "HBL", "bank.accountNumber": "1234" });
+  const api = browser();
+  const r = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "hair-oil-200", qty: 1 }], { paymentMethod: "bank" }) });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.bank.bankName, "HBL");
+});
+
+test("guest tracking needs the right order number AND phone", { skip }, async () => {
+  const api = browser();
+  const placed = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "hair-oil-200", qty: 1 }]) });
+  const n = placed.body.order.orderNumber;
+  assert.equal((await api(`/api/orders/track?orderNumber=${n}&phone=03001234567`)).status, 200);
+  assert.equal((await api(`/api/orders/track?orderNumber=${n}&phone=0300-1234567`)).status, 200);
+  assert.equal((await api(`/api/orders/track?orderNumber=${n}&phone=03111111111`)).status, 404);
+});
+
+/* ---------------- auth + admin protection ---------------- */
+test("register, me, logout, login", { skip }, async () => {
+  const api = browser();
+  const reg = await api("/api/auth/register", { method: "POST", body: { name: "Sara Ahmed", email: "Sara@Test.pk", password: "password123" } });
+  assert.equal(reg.status, 201);
+  assert.equal((await api("/api/auth/me")).body.user.email, "sara@test.pk");
+  assert.equal((await api("/api/auth/register", { method: "POST", body: { name: "Sara", email: "sara@test.pk", password: "password123" } })).status, 409);
+  await api("/api/auth/logout", { method: "POST" });
+  assert.equal((await api("/api/auth/me")).body.user, null);
+  assert.equal((await api("/api/auth/login", { method: "POST", body: { email: "sara@test.pk", password: "wrong-password" } })).status, 401);
+  assert.equal((await api("/api/auth/login", { method: "POST", body: { email: "sara@test.pk", password: "password123" } })).status, 200);
+});
+
+test("NoSQL operator injection in login is rejected", { skip }, async () => {
+  const api = browser();
+  const r = await api("/api/auth/login", { method: "POST", body: { email: { $gt: "" }, password: { $gt: "" } } });
+  assert.equal(r.status, 400);
+});
+
+test("a customer (or nobody) can never reach /api/admin", { skip }, async () => {
+  const guest = browser();
+  assert.equal((await guest("/api/admin/stats")).status, 401);
+
+  const cust = browser();
+  await cust("/api/auth/login", { method: "POST", body: { email: "sara@test.pk", password: "password123" } });
+  assert.equal((await cust("/api/admin/orders")).status, 401); // customer cookie is not an admin cookie
+  assert.equal((await cust("/api/admin/auth/login", { method: "POST", body: { email: "sara@test.pk", password: "password123" } })).status, 403);
+});
+
+/* ---------------- admin workflow ---------------- */
+test("admin: dashboard, order status, cancel restores stock, product CRUD, coupons, settings", { skip }, async () => {
+  const admin = browser();
+  assert.equal((await admin("/api/admin/auth/login", { method: "POST", body: { email: "admin@test.pk", password: "AdminPass123" } })).status, 200);
+
+  const stats = await admin("/api/admin/stats");
+  assert.equal(stats.status, 200);
+  assert.ok(stats.body.totalOrders >= 5);
+  assert.equal(stats.body.dailyRevenue.length, 14);
+  assert.ok(stats.body.topProducts[0].qty >= 1);
+
+  // order status flow
+  const list = await admin("/api/admin/orders?status=pending");
+  assert.ok(list.body.orders.length >= 5);
+  const order = list.body.orders[0];
+  const stockBefore = (await Product.findOne({ slug: order.items[0].slug })).stock;
+  const cancelled = await admin(`/api/admin/orders/${order.id}`, { method: "PATCH", body: { status: "cancelled", note: "customer request" } });
+  assert.equal(cancelled.body.order.status, "cancelled");
+  assert.equal((await Product.findOne({ slug: order.items[0].slug })).stock, stockBefore + order.items[0].qty);
+  assert.equal((await admin(`/api/admin/orders/${order.id}`, { method: "PATCH", body: { status: "shipped" } })).status, 409);
+
+  // COD delivered => paid
+  const other = list.body.orders.find((o) => o.paymentMethod === "cod" && o.id !== order.id);
+  const delivered = await admin(`/api/admin/orders/${other.id}`, { method: "PATCH", body: { status: "delivered" } });
+  assert.equal(delivered.body.order.paymentStatus, "paid");
+  assert.equal(delivered.body.order.statusHistory.length, 2);
+
+  // product CRUD
+  const created = await admin("/api/admin/products", { method: "POST", body: { name: "Rose Serum", category: "single", price: 999, stock: 10, images: ["/uploads/x.jpg"] } });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.product.slug, "rose-serum");
+  const id = created.body.product._id;
+  const upd = await admin(`/api/admin/products/${id}`, { method: "PUT", body: { name: "Rose Serum", category: "single", price: 1099, stock: 8, isActive: false } });
+  assert.equal(upd.body.product.price, 1099);
+  assert.equal((await browser()("/api/products/rose-serum")).status, 404); // inactive => hidden from shop
+  assert.equal((await admin(`/api/admin/products/${id}`, { method: "DELETE" })).status, 200);
+  assert.equal((await admin("/api/admin/products", { method: "POST", body: { name: "x", category: "single", price: -5 } })).status, 400);
+
+  // coupons
+  const c = await admin("/api/admin/coupons", { method: "POST", body: { code: "summer15", type: "percent", value: 15 } });
+  assert.equal(c.body.coupon.code, "SUMMER15");
+  assert.equal((await admin("/api/admin/coupons", { method: "POST", body: { code: "SUMMER15", type: "percent", value: 15 } })).status, 409);
+  assert.equal((await admin("/api/admin/coupons", { method: "POST", body: { code: "BIG", type: "percent", value: 150 } })).status, 400);
+
+  // settings drive pricing
+  await admin("/api/admin/settings", { method: "PUT", body: { shippingFee: 300, freeShippingAt: 2000, lowStockThreshold: 5, whatsapp: "+92 300 1234567" } });
+  const q = await browser()("/api/cart/quote", { method: "POST", body: { items: [{ slug: "hair-oil-200", qty: 1 }] } });
+  assert.equal(q.body.shipping, 300);
+  assert.equal((await browser()("/api/settings")).body.whatsapp, "923001234567");
+  await admin("/api/admin/settings", { method: "PUT", body: { shippingFee: 250, freeShippingAt: 3000, lowStockThreshold: 5, whatsapp: "" } });
+
+  // customers + csv export
+  assert.equal((await admin("/api/admin/customers")).body.customers.length, 1);
+  assert.equal((await admin("/api/admin/auth/me")).body.user.role, "admin");
+});
+
+/* ---------------- reviews ---------------- */
+test("reviews: only after delivery, moderated, and they move the product rating", { skip }, async () => {
+  const sara = browser();
+  await sara("/api/auth/login", { method: "POST", body: { email: "sara@test.pk", password: "password123" } });
+  assert.equal((await sara("/api/products/hair-oil-200/reviews", { method: "POST", body: { rating: 5, comment: "Great" } })).status, 403); // nothing delivered yet
+
+  const placed = await sara("/api/orders", { method: "POST", body: orderOf([{ slug: "hair-oil-200", qty: 1 }]) });
+  assert.equal((await sara("/api/orders/mine")).body.orders.length, 1);
+
+  const admin = browser();
+  await admin("/api/admin/auth/login", { method: "POST", body: { email: "admin@test.pk", password: "AdminPass123" } });
+  await admin(`/api/admin/orders/${placed.body.order.id}`, { method: "PATCH", body: { status: "delivered" } });
+
+  assert.equal((await sara("/api/products/hair-oil-200/reviews", { method: "POST", body: { rating: 2, comment: "Meh" } })).status, 201);
+  assert.equal((await browser()("/api/products/hair-oil-200/reviews")).body.reviews.length, 0); // pending → invisible
+
+  const pending = await admin("/api/admin/reviews?status=pending");
+  await admin(`/api/admin/reviews/${pending.body.reviews[0]._id}`, { method: "PATCH", body: { status: "approved" } });
+  assert.equal((await browser()("/api/products/hair-oil-200/reviews")).body.reviews.length, 1);
+
+  const p = (await browser()("/api/products/hair-oil-200")).body.product;
+  assert.equal(p.reviews, 11); // 10 historic + 1 new
+  assert.equal(p.rating, Math.round(((4.8 * 10 + 2) / 11) * 10) / 10);
+});
+
+test("newsletter is idempotent", { skip }, async () => {
+  const api = browser();
+  assert.equal((await api("/api/newsletter", { method: "POST", body: { email: "a@b.pk" } })).status, 201);
+  assert.equal((await api("/api/newsletter", { method: "POST", body: { email: "a@b.pk" } })).status, 201);
+  assert.equal((await api("/api/newsletter", { method: "POST", body: { email: "bad" } })).status, 400);
+});

@@ -122,9 +122,6 @@ export default function Home() {
           <span><i className="fa-solid fa-circle-check"></i>Supports new hair growth</span>
         </div>
       </div>
-      <p className="benefits__note">Pure oils.<br />Pure care.
-        <svg viewBox="0 0 60 30" aria-hidden="true"><path d="M4 4 C 10 22, 30 26, 52 20" /><path d="M44 13 L52 20 L43 25" /></svg>
-      </p>
     </div>
   </section>
 

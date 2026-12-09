@@ -7,8 +7,6 @@ emblic-plus/
   admin/    React (Vite) admin dashboard      → http://localhost:5174
 ```
 
-Your original static site's design is unchanged (`client/src/styles/style.css` is your CSS). What changed is where the data and the money logic live: products, coupons, shipping rules and orders are now in MongoDB and handled by the API.
-
 ## 1. Run it locally
 
 You need **Node 18+** and a MongoDB: either a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster (copy its connection string) or a local MongoDB.

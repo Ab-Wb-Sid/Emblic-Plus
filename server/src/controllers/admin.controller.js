@@ -14,6 +14,7 @@ import { badRequest, conflict, notFound } from "../utils/ApiError.js";
 import { toOrderDTO, escapeRegex, clampInt } from "../utils/dto.js";
 import { UPLOAD_DIR } from "../utils/paths.js";
 import { recomputeRating } from "./reviews.controller.js";
+import { sendOrderShippedEmail } from "../services/orderEmails.js";
 
 const paged = (req, def = 20) => {
   const page = clampInt(req.query.page, 1, 1, 10000);
@@ -158,6 +159,7 @@ export const updateOrder = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
   if (!order) throw notFound("Order not found");
 
+  let justShipped = false;
   if (status && status !== order.status) {
     if (order.status === "cancelled") throw conflict("A cancelled order can't be changed.");
     if (status === "cancelled") {
@@ -168,10 +170,12 @@ export const updateOrder = asyncHandler(async (req, res) => {
     order.status = status;
     order.statusHistory.push({ status, note: note || "", at: new Date() });
     if (status === "delivered" && order.paymentMethod === "cod") order.paymentStatus = "paid";
+    justShipped = status === "shipped"; // only a real change to "shipped" sends mail, so re-saving never emails twice
   }
   if (paymentStatus) order.paymentStatus = paymentStatus;
   await order.save();
   res.json({ order: toOrderDTO(order) });
+  if (justShipped) sendOrderShippedEmail(order);
 });
 
 /* ======================= COUPONS ======================= */

@@ -305,3 +305,70 @@ test("newsletter is idempotent", { skip }, async () => {
   assert.equal((await api("/api/newsletter", { method: "POST", body: { email: "a@b.pk" } })).status, 201);
   assert.equal((await api("/api/newsletter", { method: "POST", body: { email: "bad" } })).status, 400);
 });
+
+/* ---------------- order emails ---------------- */
+test("order emails: confirmation on order, shipped once on shipping, never blocks the order", { skip }, async () => {
+  const { setTransport } = await import("../services/mailer.js");
+  const sent = [];
+  let failNext = false;
+  setTransport({
+    async sendMail(msg) {
+      if (failNext) { failNext = false; throw new Error("SMTP down"); }
+      sent.push(msg);
+    }
+  });
+  // mail is fire-and-forget, so wait for it to land
+  const until = async (fn) => { for (let i = 0; i < 50 && !fn(); i++) await new Promise((r) => setTimeout(r, 20)); };
+
+  try {
+    await Product.create({ slug: "mail-test-oil", name: "Mail Test Oil", size: "100ml", category: "single", price: 500, stock: 20 });
+    const api = browser();
+    const withEmail = { ...customerBody, firstName: "<b>Hira</b>", email: "hira@example.pk" };
+
+    // 1. an order with an email address -> one confirmation, HTML-escaped, with a link that holds no phone number
+    const placed = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "mail-test-oil", qty: 2 }], { customer: withEmail }) });
+    assert.equal(placed.status, 201);
+    await until(() => sent.length === 1);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, "hira@example.pk");
+    assert.ok(sent[0].subject.includes(placed.body.order.orderNumber));
+    assert.ok(!sent[0].html.includes("<b>Hira</b>"), "customer text must be escaped");
+    assert.ok(sent[0].html.includes("&lt;b&gt;Hira&lt;/b&gt;"));
+    assert.ok(sent[0].text.includes("/track?orderNumber=" + placed.body.order.orderNumber));
+    const link = sent[0].text.split("\n").find((l) => l.startsWith("Track your order:"));
+    assert.ok(link && !link.includes("1234567") && !link.includes("phone"), "the phone number must not appear in the tracking link");
+
+    // 2. no email address -> nothing is sent
+    const noEmail = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "mail-test-oil", qty: 1 }]) });
+    assert.equal(noEmail.status, 201);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(sent.length, 1);
+
+    // 3. a broken mail server must not break the order
+    failNext = true;
+    const survives = await api("/api/orders", { method: "POST", body: orderOf([{ slug: "mail-test-oil", qty: 1 }], { customer: withEmail }) });
+    assert.equal(survives.status, 201);
+    assert.ok(await Order.findOne({ orderNumber: survives.body.order.orderNumber }));
+
+    // 4. shipping: one email on the change to "shipped", none when the order is saved again
+    const admin = browser();
+    await admin("/api/admin/auth/login", { method: "POST", body: { email: "admin@test.pk", password: "AdminPass123" } });
+    const before = sent.length;
+    const id = placed.body.order.id;
+    assert.equal((await admin(`/api/admin/orders/${id}`, { method: "PATCH", body: { status: "confirmed" } })).status, 200);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(sent.length, before, "confirming an order sends nothing");
+
+    assert.equal((await admin(`/api/admin/orders/${id}`, { method: "PATCH", body: { status: "shipped" } })).status, 200);
+    await until(() => sent.length === before + 1);
+    assert.equal(sent.length, before + 1);
+    assert.ok(sent.at(-1).subject.includes("on its way"));
+
+    assert.equal((await admin(`/api/admin/orders/${id}`, { method: "PATCH", body: { status: "shipped", note: "again" } })).status, 200);
+    assert.equal((await admin(`/api/admin/orders/${id}`, { method: "PATCH", body: { paymentStatus: "paid" } })).status, 200);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(sent.length, before + 1, "re-saving a shipped order must not email again");
+  } finally {
+    setTransport(null);
+  }
+});

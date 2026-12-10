@@ -24,6 +24,7 @@ flowchart LR
     Admin -- "HTTP / JSON<br/>/api/admin/*" --> API
     API["server/<br/>Express REST API<br/>:5000"] -- Mongoose --> DB[(MongoDB<br/>Atlas)]
     API -. "image uploads<br/>(optional)" .-> Cloud[(Cloudinary)]
+    API -. "order emails<br/>(optional)" .-> Mail[(SMTP provider)]
 ```
 
 | Part | Folder | Technology | Dev port | Audience |
@@ -70,11 +71,12 @@ server/src/
   routes/           public.js (/api/*) and admin.js (/api/admin/*)
   middleware/       auth, validate, rateLimit, upload, errorHandler
   controllers/      auth, products, cart, orders, reviews, misc, admin
-  services/         quote.js: builds a priced cart from database prices
+  services/         quote.js (priced cart from database prices), mailer.js (the only SMTP code),
+                    emailTemplates.js (order to subject/text/html), orderEmails.js (confirmation and shipped)
   utils/            pricing.js (totals), schemas.js (Zod), ApiError, asyncHandler, dto
   models/           User, Product, Order, Coupon, Review, Subscriber, Settings, Counter
   seed/             seed.js: products, coupons, settings and the first admin
-  tests/            pricing.test.js, api.test.js (run with node --test)
+  tests/            pricing.test.js, emailTemplates.test.js, api.test.js (run with node --test)
 ```
 
 ## 4. Front-end architecture
@@ -151,6 +153,9 @@ Vite proxies `/api` and `/uploads` to the server, so the browser sees a single o
 ### 7.5 Image storage
 Uploads go to Cloudinary when its credentials are set, otherwise to `server/uploads/`. Free hosts erase local disks on redeploy, so use Cloudinary in production.
 
+### 7.6 Order emails are optional and never block an order
+Customers who leave an email address get a confirmation when the order is placed and a "shipped" email when an admin moves it to `shipped`. `services/mailer.js` is the only code that talks to SMTP. It never throws, and the controllers do not wait for it, so a mail outage cannot fail an order or a status change. With no `SMTP_*` settings the emails are skipped. The "shipped" email is sent only on a real change of status, never when an order is saved again. The tracking link in an email holds the order number only; the customer types their phone number on the Track page, which pre-fills the order number from `?orderNumber=`. See [decision 0005](./decisions/0005-fire-and-forget-order-emails.md).
+
 ## 8. API surface
 
 All endpoints are JSON. Public routes are mounted at `/api`, admin routes at `/api/admin`.
@@ -222,12 +227,15 @@ sequenceDiagram
 | `COOKIE_SAMESITE`, `COOKIE_SECURE` | Cookie behaviour (strict defaults in production) |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created by `npm run seed` |
 | `CLOUDINARY_*` | Optional image hosting |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Optional. Outgoing mail server for order emails (for example Brevo's free SMTP relay). Without them, emails are skipped. |
+| `MAIL_FROM` | Sender shown on order emails, for example `Emblic Plus <orders@yourdomain.pk>` |
+| `SHOP_URL` | Public storefront address, used for the "Track your order" link in emails |
 
 The API refuses to start in production with default JWT secrets. The first admin is created only by the seed script, never through a public endpoint.
 
 ## 11. Testing
 
-Run `npm test` from the project root (uses Node's built-in test runner). Current tests cover the pricing logic (`pricing.test.js`) and API behaviour (`api.test.js`).
+Run `npm test` from the project root (uses Node's built-in test runner). Current tests cover the pricing logic (`pricing.test.js`), the email templates and the mailer's never-throw rule (`emailTemplates.test.js`), and API behaviour including order emails with a fake mail transport (`api.test.js`, needs `TEST_MONGODB_URI`).
 
 ## 12. Deployment topology (planned)
 
@@ -249,7 +257,7 @@ flowchart LR
 - Payments are manual (cash on delivery, bank transfer); there is no payment gateway yet.
 - No automated tests yet for the React front ends.
 - Ingredient content lives in a static file (`client/src/data/ingredients.js`), not in the database, so editing it needs a redeploy.
-- Email notifications, abandoned-cart reminders and low-stock alerts are optional extras not yet built.
+- Emails are sent only for "order placed" and "shipped". There is no retry queue: if the mail server is down at that moment, that email is lost (see decision 0005). Cancelled and delivered emails, and abandoned-cart reminders, are not built.
 
 ## 14. Glossary
 

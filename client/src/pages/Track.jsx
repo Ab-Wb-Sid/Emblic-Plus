@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Field from "../components/Field.jsx";
 import { OrderCard } from "../components/OrderBits.jsx";
 import { api } from "../api.js";
@@ -6,7 +7,9 @@ import { useSeo } from "../utils.js";
 
 export default function Track() {
   useSeo("Track your order");
-  const [form, setForm] = useState({ orderNumber: "", phone: "" });
+  const [params] = useSearchParams();
+  // emailed links carry the order number only; the customer still types their phone to prove it's theirs
+  const [form, setForm] = useState({ orderNumber: (params.get("orderNumber") || "").slice(0, 20), phone: "" });
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

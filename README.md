@@ -27,6 +27,8 @@ Edit `server/.env`:
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin login created by `npm run seed` |
 | `CLIENT_URLS` | Allowed front-end origins (default is fine locally) |
 | `CLOUDINARY_*` | Optional. Without them, uploaded product images are saved to `server/uploads/` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional. Outgoing mail for order emails (confirmation, shipped). Without them, emails are skipped and orders work as before. Brevo's free SMTP relay works well. |
+| `SHOP_URL` | Your storefront address, used for the "Track your order" link in emails (default `http://localhost:5173`) |
 
 Then open the shop at `localhost:5173` and the dashboard at `localhost:5174` (sign in with the admin email/password from `.env`). Set a strong `ADMIN_PASSWORD` **before** the first `npm run seed`: the seed never overwrites an existing admin, and an in-dashboard password change is on the to-do list.
 
@@ -34,7 +36,7 @@ Then open the shop at `localhost:5173` and the dashboard at `localhost:5174` (si
 
 ## 2. What's in it
 
-**Storefront:** home, shop (filter/sort/search), product page with gallery + reviews, cart drawer, cart page, checkout (COD or bank/JazzCash/Easypaisa), order confirmation, guest order tracking, accounts (register, login, saved address, order history), WhatsApp chat button, loading skeletons, per-page titles.
+**Storefront:** home, shop (filter/sort/search), product page with gallery + reviews, cart drawer, cart page, checkout (COD or bank/JazzCash/Easypaisa), order confirmation, guest order tracking, accounts (register, login, saved address, order history), WhatsApp chat button, loading skeletons, per-page titles, order emails (confirmation and shipped) when the customer gave an email address.
 
 **Admin dashboard:** overview (revenue today / 7 / 30 days, 14-day chart, pending orders, top products, low-stock alerts), orders (search, filters, status flow, notes, payment toggle, printable invoice), products (add/edit/hide/delete, multi-image upload, stock, badge), coupons (percent/fixed, minimum spend, expiry, usage limit), review moderation, customers, settings (shipping rules, bank details, WhatsApp number), newsletter CSV export.
 

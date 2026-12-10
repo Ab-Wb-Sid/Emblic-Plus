@@ -6,6 +6,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, conflict, notFound } from "../utils/ApiError.js";
 import { buildQuote } from "../services/quote.js";
 import { toOrderDTO } from "../utils/dto.js";
+import { sendOrderPlacedEmail } from "../services/orderEmails.js";
 
 const digits = (s = "") => String(s).replace(/\D/g, "").slice(-10);
 
@@ -56,10 +57,11 @@ export const createOrder = asyncHandler(async (req, res) => {
       statusHistory: [{ status: "pending", note: "Order placed" }]
     });
 
-    res.status(201).json({
-      order: toOrderDTO(order),
-      bank: paymentMethod === "bank" ? q.settings.bank : null
-    });
+    const bank = paymentMethod === "bank" ? q.settings.bank : null;
+    res.status(201).json({ order: toOrderDTO(order), bank });
+
+    // Not awaited on purpose: the customer already has their confirmation, and a mail failure must never undo an order.
+    sendOrderPlacedEmail(order, bank);
   } catch (err) {
     // roll back whatever we reserved
     await Promise.all(reserved.map((l) => Product.updateOne({ _id: l.product }, { $inc: { stock: l.qty } })));

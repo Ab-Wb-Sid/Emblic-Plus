@@ -4,7 +4,8 @@ import ProductCard, { ProductSkeletons } from "../components/ProductCard.jsx";
 import { useShop } from "../context/ShopContext.jsx";
 import { api } from "../api.js";
 import { money, useSeo } from "../utils.js";
-import { FEATURED, INGREDIENTS, CAT_STYLE } from "../data/ingredients.js";
+import { FEATURED, INGREDIENTS } from "../data/ingredients.js";
+import IngImage from "../components/IngImage.jsx";
 
 function NewsletterForm() {
   const [email, setEmail] = useState("");
@@ -152,13 +153,7 @@ export default function Home() {
       <div className="ingredients__list">
         {FEATURED.map((ing) => (
           <Link key={ing.slug} to={{ pathname: "/ingredients", hash: `#${ing.slug}` }} className="ingredient">
-            {ing.slug === "amla" ? (
-              <span className="ingredient__img"><img src="/images/ing-amla.jpg" alt="Fresh amla fruit" loading="lazy" /></span>
-            ) : (
-              <span className="ingredient__img ingredient__img--icon" style={{ background: CAT_STYLE[ing.category].bg }} aria-hidden="true">
-                <i className={`fa-solid ${ing.icon || CAT_STYLE[ing.category].icon}`} />
-              </span>
-            )}
+            <span className="ingredient__img"><IngImage ing={ing} eager /></span>
             <h4>{ing.name}</h4><p>{ing.home}</p>
           </Link>
         ))}

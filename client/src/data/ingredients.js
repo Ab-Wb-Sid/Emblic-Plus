@@ -334,5 +334,9 @@ export const SECRET = {
   text: "Every great blend keeps something back. Our signature finishing touch is a carefully guarded combination that we keep to ourselves. It is what makes Emblic Plus smell, feel and perform the way it does.",
 };
 
+// image file names differ from slugs for three ingredients
+const IMG_FILE = { "baal-char": "balchar", "hibiscus-flowers": "hibiscus-flower", khas: "khus" };
+export const imageFor = (ing) => `/images/ingredients/${IMG_FILE[ing.slug] || ing.slug}.webp`;
+
 const HOME_ORDER = ["amla", "rosemary-leaves", "black-seed-oil", "castor-oil"];
 export const FEATURED = INGREDIENTS.filter((i) => i.featured).sort((a, b) => HOME_ORDER.indexOf(a.slug) - HOME_ORDER.indexOf(b.slug));

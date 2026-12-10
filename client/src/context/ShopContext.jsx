@@ -12,7 +12,7 @@ const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k))
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked: cart lives in memory */ } };
 
 export function ShopProvider({ children }) {
-  const [settings, setSettings] = useState({ currency: "PKR", shippingFee: 250, freeShippingAt: 3000, whatsapp: "" });
+  const [settings, setSettings] = useState({ currency: "PKR", shippingFee: 250, freeShippingAt: 3000, whatsapp: "", contactEmail: "" });
   const [cart, setCart] = useState(() => read(CART_KEY, []));      // [{ slug, qty }] — prices are NEVER stored here
   const [couponCode, setCouponCode] = useState(() => read(COUPON_KEY, null));
   const [quote, setQuote] = useState(null);                        // server-priced cart

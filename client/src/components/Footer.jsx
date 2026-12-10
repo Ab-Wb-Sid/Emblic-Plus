@@ -20,7 +20,7 @@ export default function Footer() {
         </div>
         <div className="footer__bottom">
           <p>© {new Date().getFullYear()} Emblic Plus. All rights reserved.</p>
-          <p><a href="#">Privacy Policy</a> &nbsp;|&nbsp; <a href="#">Terms &amp; Conditions</a></p>
+          <p><Link to="/privacy">Privacy Policy</Link> &nbsp;|&nbsp; <Link to="/terms">Terms &amp; Conditions</Link> &nbsp;|&nbsp; <Link to="/returns">Returns &amp; Refunds</Link></p>
         </div>
       </div>
     </footer>

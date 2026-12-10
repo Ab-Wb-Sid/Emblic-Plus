@@ -116,6 +116,7 @@ export default function Checkout() {
             {formError && <p className="form-error">{formError}</p>}
             <button className="btn btn-block" type="submit" disabled={busy || !quoteReady}>{busy ? "Placing order…" : "Place Order"} <i className="fa-solid fa-lock" /></button>
             <p className="muted small center">Cash on delivery or manual bank transfer — no card details are collected on this site.</p>
+            <p className="muted small center">By placing your order you agree to our <Link to="/terms">Terms</Link>, <Link to="/privacy">Privacy Policy</Link> and <Link to="/returns">Returns &amp; Refunds Policy</Link>.</p>
           </form>
 
           <aside className="panel summary">

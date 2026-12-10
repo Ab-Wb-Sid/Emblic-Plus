@@ -57,6 +57,7 @@ export function Register() {
         <Field label="Password (8+ characters)" error={f.errors.password}><input type="password" value={f.form.password} onChange={f.set("password")} autoComplete="new-password" required /></Field>
         {f.error && <p className="form-error">{f.error}</p>}
         <button className="btn" disabled={f.busy}>{f.busy ? "Creating…" : "Create account"}</button>
+        <p className="muted small center">By creating an account you agree to our <Link to="/terms" className="link-arrow">Terms</Link> and <Link to="/privacy" className="link-arrow">Privacy Policy</Link>.</p>
         <p className="muted small center">Already registered? <Link to="/login" className="link-arrow">Log in</Link></p>
       </form>
     </div></section>

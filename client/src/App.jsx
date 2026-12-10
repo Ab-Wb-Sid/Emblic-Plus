@@ -10,6 +10,7 @@ import Track from "./pages/Track.jsx";
 import { Login, Register } from "./pages/Auth.jsx";
 import Account from "./pages/Account.jsx";
 import Ingredients from "./pages/Ingredients.jsx";
+import Legal from "./pages/Legal.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 export default function App() {
@@ -27,6 +28,9 @@ export default function App() {
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
         <Route path="account" element={<Account />} />
+        <Route path="privacy" element={<Legal doc="privacy" />} />
+        <Route path="terms" element={<Legal doc="terms" />} />
+        <Route path="returns" element={<Legal doc="returns" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

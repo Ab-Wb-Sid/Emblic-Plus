@@ -1,0 +1,263 @@
+# Emblic Plus: Architecture
+
+> Describes how the system is built and why. For setup and run instructions, see the root [`README.md`](../README.md). For the reasoning behind individual choices, see [`decisions/`](./decisions/).
+
+## 1. Overview
+
+Emblic Plus is an e-commerce system for a hair-oil brand, built on the **MERN stack** (MongoDB, Express, React, Node.js).
+
+It follows a **three-tier client-server architecture** with a decoupled front end:
+
+- **Presentation tier:** two separate React single-page apps, the customer **storefront** (`client/`) and the staff **admin dashboard** (`admin/`).
+- **Application tier:** one **Express REST API** (`server/`) that holds all business rules.
+- **Data tier:** **MongoDB**, accessed only through the API via Mongoose.
+
+Both front ends talk to the same API over HTTP and JSON. Neither touches the database directly.
+
+## 2. System context
+
+```mermaid
+flowchart LR
+    Customer([Customer]) --> Shop["client/<br/>React storefront<br/>:5173"]
+    Staff([Admin staff]) --> Admin["admin/<br/>React dashboard<br/>:5174"]
+    Shop -- "HTTP / JSON<br/>/api/*" --> API
+    Admin -- "HTTP / JSON<br/>/api/admin/*" --> API
+    API["server/<br/>Express REST API<br/>:5000"] -- Mongoose --> DB[(MongoDB<br/>Atlas)]
+    API -. "image uploads<br/>(optional)" .-> Cloud[(Cloudinary)]
+```
+
+| Part | Folder | Technology | Dev port | Audience |
+| --- | --- | --- | --- | --- |
+| Storefront | `client/` | React, Vite, React Router | 5173 | Customers |
+| Admin dashboard | `admin/` | React, Vite, React Router | 5174 | Staff only |
+| REST API | `server/` | Node.js, Express, Mongoose, Zod | 5000 | Both front ends |
+| Database | MongoDB Atlas or local | MongoDB | 27017 | API only |
+
+### Why the admin app is separate from the storefront
+- **Different users and trust levels.** Customers never need dashboard code, and staff sessions are kept apart from customer sessions (see section 6).
+- **Smaller public bundle.** The shop does not ship charts, tables or admin screens.
+- **Independent deployment.** The admin can live on a private URL and change without touching the shop.
+
+## 3. Server architecture: layered MVC
+
+The server is a **monolith** (one deployable API) organised in layers. It is MVC where the **View is the React front ends**, which is why there is no `views/` folder. The server returns JSON, not HTML.
+
+```mermaid
+flowchart TD
+    Req[HTTP request] --> MW1["app.js<br/>helmet, CORS allow-list, JSON limit,<br/>cookie parser, mongo-sanitize, rate limit"]
+    MW1 --> Routes["routes/<br/>public.js, admin.js"]
+    Routes --> MW2["middleware/<br/>auth, validate (Zod), upload"]
+    MW2 --> Ctrl["controllers/<br/>HTTP in, HTTP out"]
+    Ctrl --> Svc["services/ and utils/<br/>pricing and quote logic"]
+    Svc --> Models["models/<br/>Mongoose schemas"]
+    Models --> DB[(MongoDB)]
+    Ctrl -. errors .-> Err["middleware/errorHandler"]
+```
+
+| MVC role | Where it lives |
+| --- | --- |
+| **Model** | `server/src/models/` |
+| **Controller** | `server/src/controllers/`, wired to URLs by `server/src/routes/` |
+| **View** | `client/` and `admin/` (React) |
+
+### Server folder map
+
+```
+server/src/
+  app.js            Express app: security middleware, route mounting, error handlers
+  server.js         Entry point: connects to MongoDB, then starts listening
+  config/           env.js (typed environment variables), db.js (Mongoose connection)
+  routes/           public.js (/api/*) and admin.js (/api/admin/*)
+  middleware/       auth, validate, rateLimit, upload, errorHandler
+  controllers/      auth, products, cart, orders, reviews, misc, admin
+  services/         quote.js: builds a priced cart from database prices
+  utils/            pricing.js (totals), schemas.js (Zod), ApiError, asyncHandler, dto
+  models/           User, Product, Order, Coupon, Review, Subscriber, Settings, Counter
+  seed/             seed.js: products, coupons, settings and the first admin
+  tests/            pricing.test.js, api.test.js (run with node --test)
+```
+
+## 4. Front-end architecture
+
+Both front ends are React SPAs built with Vite and use client-side routing.
+
+**Storefront (`client/src/`)**
+
+| Folder | Purpose |
+| --- | --- |
+| `pages/` | One component per route: Home, Shop, Product, Cart, Checkout, OrderDone, Track, Account, Auth, Ingredients |
+| `components/` | Shared pieces: Header, Footer, CartDrawer, ProductCard, SearchOverlay, IngImage and others |
+| `context/` | `ShopContext` (cart state, saved in `localStorage`) and `AuthContext` (current user) |
+| `api.js` | The only place that calls the API |
+| `data/ingredients.js` | Static content for the Ingredients page and home highlights, including evidence labels and source links |
+| `styles/` | `style.css` (base design) and `extra.css` (account, ingredients and newer pages) |
+
+**Admin (`admin/src/`):** `pages/` for Login, Overview, Orders, Products, Coupons, Reviews, Customers and Settings, plus `auth.jsx`, `api.js` and shared `components/ui.jsx`.
+
+**Design rule:** UI components never compute money. They display what the API returns.
+
+## 5. Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ ORDER : places
+    USER ||--o{ REVIEW : writes
+    PRODUCT ||--o{ REVIEW : receives
+    PRODUCT ||--o{ ORDER_ITEM : "sold as"
+    ORDER ||--|{ ORDER_ITEM : contains
+    COUPON ||--o{ ORDER : "applied to"
+```
+
+| Collection | Key fields and notes |
+| --- | --- |
+| **User** | name, email (unique), password hash, `role` (`customer` or `admin`), phone, saved addresses |
+| **Product** | slug, name, size, category, price, oldPrice, images, stock, isActive, rating average and count |
+| **Order** | order number, optional user (guests can order), items with **price at time of purchase**, customer and shipping details, payment method and status, order status with history, subtotal, discount, shipping fee, total |
+| **Coupon** | code, percent or fixed, minimum subtotal, expiry, usage limit, used count, active flag |
+| **Review** | product, user, rating, comment, moderation status (pending, approved, rejected) |
+| **Subscriber** | unique email for the newsletter |
+| **Settings** | single document: shipping fee, free-shipping threshold, bank details, store contact info |
+| **Counter** | sequence counter used to generate order numbers like `EP-000123` |
+
+Order lines store the **price at time of purchase**, so old orders stay correct after prices change.
+
+## 6. Security architecture
+
+| Concern | How it is handled |
+| --- | --- |
+| **Authentication** | JWT stored in an **httpOnly cookie** (not readable by JavaScript). Passwords hashed with bcrypt. |
+| **Separate sessions** | Customers use cookie `ep_token` (7 days, signed with `JWT_SECRET`). Staff use cookie `ep_admin` (12 hours, signed with `JWT_ADMIN_SECRET`). A customer session cannot become an admin session. |
+| **Authorization** | `requireAdmin` re-reads the user and their role from the database on every request, never trusting the token alone. All `/api/admin/*` routes sit behind it. |
+| **Input validation** | Every write route validates its body with **Zod** schemas. |
+| **Injection** | `express-mongo-sanitize` strips `$` and `.` operators from input. |
+| **HTTP hardening** | `helmet` headers, CORS allow-list (`CLIENT_URLS`), JSON body limit of 100 kB. |
+| **Abuse control** | `express-rate-limit` on the API generally and more strictly on login, order and tracking routes. |
+| **Secrets** | Environment variables only. `.env` is never committed. |
+
+## 7. Key design decisions
+
+### 7.1 The server never trusts prices from the browser
+The browser sends only product slugs and quantities (plus an optional coupon code). `services/quote.js` loads real prices from MongoDB and `utils/pricing.js` calculates subtotal, discount, shipping and total. The **same code** serves the cart preview (`POST /api/cart/quote`) and order creation (`POST /api/orders`), so the total shown is the total charged.
+
+### 7.2 Stock and coupons are updated atomically
+When an order is placed, stock is reduced with a conditional update (decrement only if `stock >= qty`). Two simultaneous orders cannot both take the last bottle. Coupon usage is reserved the same way. If any step fails, reserved stock and coupon usage are **rolled back**.
+
+### 7.3 Guest checkout is supported
+`user` on an order is optional. Guests can order and later track by order number and phone through `GET /api/orders/track`.
+
+### 7.4 One origin in development
+Vite proxies `/api` and `/uploads` to the server, so the browser sees a single origin. Cookies work without CORS or cross-site cookie settings.
+
+### 7.5 Image storage
+Uploads go to Cloudinary when its credentials are set, otherwise to `server/uploads/`. Free hosts erase local disks on redeploy, so use Cloudinary in production.
+
+## 8. API surface
+
+All endpoints are JSON. Public routes are mounted at `/api`, admin routes at `/api/admin`.
+
+**Public and customer**
+
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/health` | none | Server and database status |
+| GET | `/api/settings` | none | Public store settings |
+| GET | `/api/products`, `/api/products/:slug` | none | Catalog, search, filters, product page |
+| GET / POST | `/api/products/:slug/reviews` | POST needs login | Read approved reviews, post a review |
+| POST | `/api/cart/quote` | none | Server-calculated totals |
+| POST | `/api/coupons/validate` | none | Check a coupon |
+| POST | `/api/orders` | optional | Place an order |
+| GET | `/api/orders/track` | none | Guest tracking |
+| GET | `/api/orders/mine` | login | Order history |
+| POST | `/api/newsletter` | none | Subscribe |
+| POST / GET / PATCH | `/api/auth/register`, `login`, `logout`, `me`, `profile` | varies | Accounts |
+
+**Admin** (all behind `requireAdmin` except login)
+
+| Area | Endpoints |
+| --- | --- |
+| Auth | `POST /api/admin/auth/login`, `logout`, `GET /auth/me` |
+| Dashboard | `GET /api/admin/stats` |
+| Products | CRUD on `/api/admin/products`, `POST /api/admin/upload` |
+| Orders | `GET /api/admin/orders`, `GET /:id`, `PATCH /:id` (status) |
+| Coupons | CRUD on `/api/admin/coupons` |
+| Reviews | `GET`, `PATCH /:id` (moderate), `DELETE /:id` |
+| Customers | `GET /api/admin/customers` |
+| Settings | `GET`, `PUT /api/admin/settings` |
+| Subscribers | `GET /api/admin/subscribers/export` (CSV) |
+
+## 9. Request flow example: placing an order
+
+```mermaid
+sequenceDiagram
+    actor C as Customer
+    participant S as Storefront (React)
+    participant A as API (Express)
+    participant D as MongoDB
+
+    C->>S: Review cart, enter details
+    S->>A: POST /api/cart/quote (slugs, qty, coupon)
+    A->>D: Load products, coupon, settings
+    A-->>S: Priced cart (server totals)
+    C->>S: Place order
+    S->>A: POST /api/orders
+    A->>A: Validate input (Zod), rebuild quote
+    A->>D: Decrement stock if available, reserve coupon
+    alt a step fails
+        A->>D: Roll back stock and coupon
+        A-->>S: Error
+    else success
+        A->>D: Save order with order number
+        A-->>S: Order confirmation
+    end
+```
+
+## 10. Configuration and environments
+
+| Variable | Purpose |
+| --- | --- |
+| `PORT` | API port (default 5000) |
+| `MONGODB_URI` | MongoDB connection string |
+| `JWT_SECRET`, `JWT_ADMIN_SECRET` | Separate signing keys for shop and admin sessions |
+| `CLIENT_URLS` | Comma-separated front-end origins allowed by CORS |
+| `COOKIE_SAMESITE`, `COOKIE_SECURE` | Cookie behaviour (strict defaults in production) |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created by `npm run seed` |
+| `CLOUDINARY_*` | Optional image hosting |
+
+The API refuses to start in production with default JWT secrets. The first admin is created only by the seed script, never through a public endpoint.
+
+## 11. Testing
+
+Run `npm test` from the project root (uses Node's built-in test runner). Current tests cover the pricing logic (`pricing.test.js`) and API behaviour (`api.test.js`).
+
+## 12. Deployment topology (planned)
+
+```mermaid
+flowchart LR
+    Browser --> FEHost["Static host<br/>client/ and admin/ builds"]
+    Browser --> APIHost["Node host<br/>server/"]
+    APIHost --> Atlas[(MongoDB Atlas)]
+    APIHost --> Cloudinary[(Cloudinary)]
+```
+
+- The two front ends build to static files (`npm run build`) and can be hosted on any static host.
+- The API runs as a Node service and needs the production environment variables above.
+- Cookies work most reliably when the API is served under the same domain as the shop (for example through a proxy or rewrite rule). Cross-domain setups need `SameSite=None; Secure` and may be blocked by some browsers' third-party cookie rules.
+- In Atlas, allow only the API host's IPs once the app is live.
+
+## 13. Known limitations and future work
+
+- Payments are manual (cash on delivery, bank transfer); there is no payment gateway yet.
+- No automated tests yet for the React front ends.
+- Ingredient content lives in a static file (`client/src/data/ingredients.js`), not in the database, so editing it needs a redeploy.
+- Email notifications, abandoned-cart reminders and low-stock alerts are optional extras not yet built.
+
+## 14. Glossary
+
+| Term | Meaning |
+| --- | --- |
+| **MERN** | MongoDB, Express, React, Node.js |
+| **SPA** | Single-page application: the browser loads once, then fetches data from the API |
+| **REST API** | HTTP endpoints that exchange JSON |
+| **MVC** | Model-View-Controller separation of data, logic and presentation |
+| **JWT** | JSON Web Token, a signed token used to identify a logged-in user |
+| **ADR** | Architecture Decision Record, a short note explaining one decision (see `decisions/`) |

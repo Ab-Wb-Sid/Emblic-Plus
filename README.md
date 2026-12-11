@@ -30,7 +30,7 @@ Edit `server/.env`:
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional. Outgoing mail for order emails (confirmation, shipped). Without them, emails are skipped and orders work as before. Brevo's free SMTP relay works well. |
 | `SHOP_URL` | Your storefront address, used for the "Track your order" link in emails (default `http://localhost:5173`) |
 
-Then open the shop at `localhost:5173` and the dashboard at `localhost:5174` (sign in with the admin email/password from `.env`). Set a strong `ADMIN_PASSWORD` **before** the first `npm run seed`: the seed never overwrites an existing admin, and an in-dashboard password change is on the to-do list.
+Then open the shop at `localhost:5173` and the dashboard at `localhost:5174` (sign in with the admin email/password from `.env`). Set a strong `ADMIN_PASSWORD` **before** the first `npm run seed`: the seed never overwrites an existing admin. Change the password later under **Settings** in the dashboard.
 
 `npm run seed` is safe to re-run: it only inserts what's missing and never overwrites your edits. `npm run seed --prefix server -- --fresh` wipes products, coupons and orders first.
 
@@ -51,7 +51,7 @@ Then open the shop at `localhost:5173` and the dashboard at `localhost:5174` (si
 
 ## 4. API cheat-sheet
 
-Public: `GET /api/products?category=&sort=&q=` · `GET /api/products/:slug` · `POST /api/cart/quote` · `POST /api/orders` · `GET /api/orders/track?orderNumber=&phone=` · `POST /api/auth/register|login|logout` · `GET /api/auth/me` · `GET /api/orders/mine` · `GET|POST /api/products/:slug/reviews` · `POST /api/newsletter` · `GET /api/settings` · `GET /api/health`
+Public: `GET /api/products?category=&sort=&q=` · `GET /api/products/:slug` · `POST /api/cart/quote` · `POST /api/orders` · `GET /api/orders/track?orderNumber=&phone=` · `POST /api/auth/register|login|logout|password` · `GET /api/auth/me` · `GET /api/orders/mine` · `GET|POST /api/products/:slug/reviews` · `POST /api/newsletter` · `GET /api/settings` · `GET /api/health`
 
 Admin (cookie from `POST /api/admin/auth/login`): `/api/admin/stats` · `/products` (CRUD) · `/upload` · `/orders` (+ `PATCH /:id`) · `/coupons` (CRUD) · `/reviews` · `/customers` · `/settings` · `/subscribers/export`
 

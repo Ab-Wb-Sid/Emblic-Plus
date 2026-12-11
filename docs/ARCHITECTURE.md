@@ -112,7 +112,7 @@ erDiagram
 
 | Collection | Key fields and notes |
 | --- | --- |
-| **User** | name, email (unique), password hash, `role` (`customer` or `admin`), phone, saved addresses |
+| **User** | name, email (unique), password hash, `role` (`customer` or `admin`), phone, saved addresses, `tokenVersion` |
 | **Product** | slug, name, size, category, price, oldPrice, images, stock, isActive, rating average and count |
 | **Order** | order number, optional user (guests can order), items with **price at time of purchase**, customer and shipping details, payment method and status, order status with history, subtotal, discount, shipping fee, total |
 | **Coupon** | code, percent or fixed, minimum subtotal, expiry, usage limit, used count, active flag |
@@ -129,6 +129,7 @@ Order lines store the **price at time of purchase**, so old orders stay correct 
 | --- | --- |
 | **Authentication** | JWT stored in an **httpOnly cookie** (not readable by JavaScript). Passwords hashed with bcrypt. |
 | **Separate sessions** | Customers use cookie `ep_token` (7 days, signed with `JWT_SECRET`). Staff use cookie `ep_admin` (12 hours, signed with `JWT_ADMIN_SECRET`). A customer session cannot become an admin session. |
+| **Password change** | Needs the current password. It raises the user's `tokenVersion`, which ends every other session for that account; the browser making the change gets a fresh cookie. See [decision 0006](./decisions/0006-revoke-sessions-on-password-change.md). |
 | **Authorization** | `requireAdmin` re-reads the user and their role from the database on every request, never trusting the token alone. All `/api/admin/*` routes sit behind it. |
 | **Input validation** | Every write route validates its body with **Zod** schemas. |
 | **Injection** | `express-mongo-sanitize` strips `$` and `.` operators from input. |
@@ -174,13 +175,13 @@ All endpoints are JSON. Public routes are mounted at `/api`, admin routes at `/a
 | GET | `/api/orders/track` | none | Guest tracking |
 | GET | `/api/orders/mine` | login | Order history |
 | POST | `/api/newsletter` | none | Subscribe |
-| POST / GET / PATCH | `/api/auth/register`, `login`, `logout`, `me`, `profile` | varies | Accounts |
+| POST / GET / PATCH | `/api/auth/register`, `login`, `logout`, `me`, `profile`, `password` | varies | Accounts |
 
 **Admin** (all behind `requireAdmin` except login)
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /api/admin/auth/login`, `logout`, `GET /auth/me` |
+| Auth | `POST /api/admin/auth/login`, `logout`, `GET /auth/me`, `POST /auth/password` |
 | Dashboard | `GET /api/admin/stats` |
 | Products | CRUD on `/api/admin/products`, `POST /api/admin/upload` |
 | Orders | `GET /api/admin/orders`, `GET /:id`, `PATCH /:id` (status) |
@@ -254,6 +255,7 @@ flowchart LR
 
 ## 13. Known limitations and future work
 
+- There is no "forgot password" reset; changing a password needs the current one.
 - Payments are manual (cash on delivery, bank transfer); there is no payment gateway yet.
 - No automated tests yet for the React front ends.
 - Ingredient content lives in a static file (`client/src/data/ingredients.js`), not in the database, so editing it needs a redeploy.

@@ -1,6 +1,6 @@
 import User from "../models/User.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { conflict, unauthorized, forbidden } from "../utils/ApiError.js";
+import { badRequest, conflict, unauthorized, forbidden } from "../utils/ApiError.js";
 import { issueSession, clearSession } from "../middleware/auth.js";
 
 
@@ -55,3 +55,20 @@ export const adminLogin = asyncHandler(async (req, res) => {
 export const adminLogout = (_req, res) => { clearSession(res, { admin: true }); res.json({ ok: true }); };
 
 export const adminMe = (req, res) => res.json({ user: publicUser(req.admin) });
+
+/* ---------- password (customers and admins) ---------- */
+const changePasswordFor = ({ admin }) => asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  const user = await User.findById((admin ? req.admin : req.user)._id).select("+passwordHash");
+  // 400, not 401: the session is fine, only the typed password is wrong
+  if (!(await user.checkPassword(currentPassword))) {
+    throw badRequest("Your current password is incorrect.", { currentPassword: "Incorrect password" });
+  }
+  user.passwordHash = await User.hash(newPassword);
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  await user.save();
+  issueSession(res, user, { admin }); // keep this browser signed in
+  res.json({ ok: true });
+});
+export const changePassword = changePasswordFor({ admin: false });
+export const adminChangePassword = changePasswordFor({ admin: true });

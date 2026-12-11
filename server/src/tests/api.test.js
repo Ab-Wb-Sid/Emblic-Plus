@@ -372,3 +372,21 @@ test("order emails: confirmation on order, shipped once on shipping, never block
     setTransport(null);
   }
 });
+
+/* ---------------- password change ---------------- */
+test("changing a password keeps this session and ends the others", { skip }, async () => {
+  const here = browser(), other = browser();
+  const email = "pw@test.pk";
+  await here("/api/auth/register", { method: "POST", body: { name: "Pw User", email, password: "OldPass123" } });
+  await other("/api/auth/login", { method: "POST", body: { email, password: "OldPass123" } });
+
+  const change = (currentPassword) => here("/api/auth/password", { method: "POST", body: { currentPassword, newPassword: "NewPass456" } });
+  assert.equal((await change("wrong-pass")).status, 400);
+  assert.equal((await change("OldPass123")).status, 200);
+
+  assert.equal((await here("/api/auth/me")).body.user.email, email);
+  assert.equal((await other("/api/auth/me")).body.user, null);
+  assert.equal((await other("/api/auth/login", { method: "POST", body: { email, password: "OldPass123" } })).status, 401);
+  assert.equal((await other("/api/auth/login", { method: "POST", body: { email, password: "NewPass456" } })).status, 200);
+  assert.equal((await other("/api/admin/auth/password", { method: "POST", body: {} })).status, 401);
+});

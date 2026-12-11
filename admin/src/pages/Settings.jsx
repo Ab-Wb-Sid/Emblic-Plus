@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, API_BASE } from "../api.js";
 import { Card, Err, PageHead } from "../components/ui.jsx";
+import PasswordCard from "../components/PasswordCard.jsx";
 
 export default function Settings() {
   const [s, setS] = useState(null);
@@ -37,6 +38,7 @@ export default function Settings() {
           <p style={{ marginTop: 18 }}><a className="btn btn--ghost" href={`${API_BASE}/api/admin/subscribers/export`}><i className="fa-solid fa-download" /> Download newsletter subscribers (CSV)</a></p>
         </div>
       </form>
+      <PasswordCard />
     </>
   );
 }

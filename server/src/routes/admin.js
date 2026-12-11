@@ -17,6 +17,7 @@ r.post("/auth/logout", auth.adminLogout);
 r.use(requireAdmin);
 
 r.get("/auth/me", auth.adminMe);
+r.post("/auth/password", authLimiter, validate(schemas.passwordSchema), auth.adminChangePassword);
 r.get("/stats", a.stats);
 
 r.get("/products", a.listProducts);

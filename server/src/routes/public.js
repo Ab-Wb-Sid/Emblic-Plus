@@ -31,6 +31,7 @@ r.post("/auth/register", authLimiter, validate(schemas.registerSchema), auth.reg
 r.post("/auth/login", authLimiter, validate(schemas.loginSchema), auth.login);
 r.post("/auth/logout", auth.logout);
 r.get("/auth/me", optionalAuth, auth.me);
+r.post("/auth/password", authLimiter, requireAuth, validate(schemas.passwordSchema), auth.changePassword);
 r.patch("/auth/profile", requireAuth, validate(schemas.profileSchema), auth.updateProfile);
 
 export default r;

@@ -123,3 +123,8 @@ export const settingsSchema = z.object({
 });
 
 export const reviewModerationSchema = z.object({ status: z.enum(["pending", "approved", "rejected"]) });
+
+export const passwordSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password").max(100),
+  newPassword: z.string().min(8, "Password must be at least 8 characters").max(100)
+}).refine((p) => p.newPassword !== p.currentPassword, { message: "Choose a different password", path: ["newPassword"] });

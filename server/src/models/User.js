@@ -12,6 +12,8 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ["customer", "admin"], default: "customer" },
+    // bumped on every password change; sessions signed with an older number are rejected
+    tokenVersion: { type: Number, default: 0 },
     phone: { type: String, trim: true },
     addresses: [addressSchema]
   },

@@ -18,7 +18,7 @@ export const cookieOptions = (maxAge = WEEK) => ({
 /** Shop and admin use separate cookies + secrets, so a customer session can never become an admin one. */
 export function issueSession(res, user, { admin = false } = {}) {
   const secret = admin ? env.jwtAdminSecret : env.jwtSecret;
-  const token = jwt.sign({ sub: String(user._id), role: user.role }, secret, { expiresIn: admin ? "12h" : "7d" });
+  const token = jwt.sign({ sub: String(user._id), role: user.role, v: user.tokenVersion || 0 }, secret, { expiresIn: admin ? "12h" : "7d" });
   res.cookie(admin ? ADMIN_COOKIE : USER_COOKIE, token, cookieOptions(admin ? 12 * 60 * 60 * 1000 : WEEK));
 }
 
@@ -31,8 +31,9 @@ async function userFromCookie(req, cookieName, secret) {
   const token = req.cookies?.[cookieName];
   if (!token) return null;
   try {
-    const { sub } = jwt.verify(token, secret);
-    return await User.findById(sub);
+    const { sub, v = 0 } = jwt.verify(token, secret);
+    const user = await User.findById(sub);
+    return user && (user.tokenVersion || 0) === v ? user : null;
   } catch {
     return null;
   }

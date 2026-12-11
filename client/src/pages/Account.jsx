@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import Field from "../components/Field.jsx";
+import PasswordForm from "../components/PasswordForm.jsx";
 import { OrderCard } from "../components/OrderBits.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { api } from "../api.js";
@@ -55,6 +56,7 @@ export default function Account() {
               <button className="btn btn-sm">Save changes</button>
               {msg.text && <p className={msg.ok ? "form-ok" : "form-error"}>{msg.text}</p>}
             </form>
+            <PasswordForm />
             <button className="btn btn-outline btn-block btn-sm" style={{ marginTop: 16 }} onClick={async () => { await logout(); navigate("/"); }}>Log out</button>
           </aside>
         </div>

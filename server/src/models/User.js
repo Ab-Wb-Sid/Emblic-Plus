@@ -1,5 +1,11 @@
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
+
+// Prefer native bcrypt (runs on libuv's thread pool, so logins don't stall every other request).
+// Falls back to bcryptjs (pure JS, same hashes) if the native module isn't installed.
+const bcrypt = await import("bcrypt").then((m) => m.default).catch(() => import("bcryptjs").then((m) => m.default));
+
+// Production always uses cost 12. Only the test run (NODE_ENV=test) drops it, so the suite isn't slow.
+const rounds = () => (process.env.NODE_ENV === "test" ? 4 : 12);
 
 const addressSchema = new mongoose.Schema(
   { label: String, address: String, city: String, postal: String },
@@ -23,6 +29,6 @@ const userSchema = new mongoose.Schema(
 userSchema.methods.checkPassword = function (plain) {
   return bcrypt.compare(plain, this.passwordHash);
 };
-userSchema.statics.hash = (plain) => bcrypt.hash(plain, 12);
+userSchema.statics.hash = (plain) => bcrypt.hash(plain, rounds());
 
 export default mongoose.model("User", userSchema);

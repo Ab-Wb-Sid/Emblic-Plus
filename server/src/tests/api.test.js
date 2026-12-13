@@ -390,3 +390,15 @@ test("changing a password keeps this session and ends the others", { skip }, asy
   assert.equal((await other("/api/auth/login", { method: "POST", body: { email, password: "NewPass456" } })).status, 200);
   assert.equal((await other("/api/admin/auth/password", { method: "POST", body: {} })).status, 401);
 });
+
+/* ---------------- sitemap ---------------- */
+test("sitemap lists the shop pages and active products only", { skip }, async () => {
+  const res = await fetch(base + "/api/sitemap.xml");
+  const xml = await res.text();
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /xml/);
+  assert.match(xml, /<loc>http:\/\/localhost:5173\/shop<\/loc>/);
+  assert.match(xml, /\/product\/hair-oil-200<\/loc>/);
+  assert.doesNotMatch(xml, /hidden/);
+  assert.doesNotMatch(xml, /checkout|cart|account/);
+});

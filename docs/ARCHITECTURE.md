@@ -134,6 +134,7 @@ Order lines store the **price at time of purchase**, so old orders stay correct 
 | **Authorization** | `requireAdmin` re-reads the user and their role from the database on every request, never trusting the token alone. All `/api/admin/*` routes sit behind it. |
 | **Input validation** | Every write route validates its body with **Zod** schemas. |
 | **Injection** | `express-mongo-sanitize` strips `$` and `.` operators from input. |
+| **Search engines** | `useSeo` sets each page's title, description and canonical link, and marks private pages (cart, checkout, account, login, tracking) `noindex`. Product pages add schema.org product data. `GET /api/sitemap.xml` lists the shop pages and active products. See [decision 0008](./decisions/0008-seo-without-server-rendering.md). |
 | **HTTP hardening** | `helmet` headers, CORS allow-list (`CLIENT_URLS`), JSON body limit of 100 kB. |
 | **Abuse control** | `express-rate-limit` on the API generally and more strictly on login, order and tracking routes. |
 | **Secrets** | Environment variables only. `.env` is never committed. |
@@ -182,7 +183,7 @@ All endpoints are JSON. Public routes are mounted at `/api`, admin routes at `/a
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /api/admin/auth/login`, `logout`, `GET /auth/me`, `POST /auth/password` |
+| Auth | `POST /api/admin/auth/login`, `logout`, `GET /auth/me`, `POST /auth/password`, `GET /sitemap.xml` |
 | Dashboard | `GET /api/admin/stats` |
 | Products | CRUD on `/api/admin/products`, `POST /api/admin/upload` |
 | Orders | `GET /api/admin/orders`, `GET /:id`, `PATCH /:id` (status) |
@@ -231,7 +232,7 @@ sequenceDiagram
 | `CLOUDINARY_*` | Optional image hosting |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Optional. Outgoing mail server for order emails (for example Brevo's free SMTP relay). Without them, emails are skipped. |
 | `MAIL_FROM` | Sender shown on order emails, for example `Emblic Plus <orders@yourdomain.pk>` |
-| `SHOP_URL` | Public storefront address, used for the "Track your order" link in emails |
+| `SHOP_URL` | Public storefront address, used for the "Track your order" link in emails and for the addresses in the sitemap |
 
 The API refuses to start in production with default JWT secrets. The first admin is created only by the seed script, never through a public endpoint.
 

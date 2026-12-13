@@ -6,7 +6,7 @@ import { api } from "../api.js";
 import { useSeo } from "../utils.js";
 
 export default function Track() {
-  useSeo("Track your order");
+  useSeo("Track your order", undefined, { noindex: true });
   const [params] = useSearchParams();
   // emailed links carry the order number only; the customer still types their phone to prove it's theirs
   const [form, setForm] = useState({ orderNumber: (params.get("orderNumber") || "").slice(0, 20), phone: "" });

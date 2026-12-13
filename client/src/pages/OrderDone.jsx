@@ -3,7 +3,7 @@ import { OrderCard } from "../components/OrderBits.jsx";
 import { money, useSeo } from "../utils.js";
 
 export default function OrderDone() {
-  useSeo("Order placed");
+  useSeo("Order placed", undefined, { noindex: true });
   const { state } = useLocation();
   if (!state?.order) return <Navigate to="/track" replace />; // page was refreshed: the details are in "Track order"
   const { order, bank } = state;

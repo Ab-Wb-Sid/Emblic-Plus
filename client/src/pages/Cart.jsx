@@ -20,7 +20,7 @@ export function CouponForm({ id }) {
 }
 
 export default function Cart() {
-  useSeo("Cart");
+  useSeo("Cart", undefined, { noindex: true });
   const { quote, quoteReady, count, settings } = useShop();
   return (
     <>

@@ -36,7 +36,7 @@ Then open the shop at `localhost:5173` and the dashboard at `localhost:5174` (si
 
 ## 2. What's in it
 
-**Storefront:** home, shop (filter/sort/search), product page with gallery + reviews, cart drawer, cart page, checkout (COD or bank/JazzCash/Easypaisa), order confirmation, guest order tracking, accounts (register, login, saved address, order history), WhatsApp chat button, loading skeletons, per-page titles, order emails (confirmation and shipped) when the customer gave an email address.
+**Storefront:** home, shop (filter/sort/search), product page with gallery + reviews, cart drawer, cart page, checkout (COD or bank/JazzCash/Easypaisa), order confirmation, guest order tracking, accounts (register, login, saved address, order history), WhatsApp chat button, an "Order on WhatsApp" button on the cart page that sends the cart as a pre-filled message, loading skeletons, per-page titles, order emails (confirmation and shipped) when the customer gave an email address.
 
 **Admin dashboard:** overview (revenue today / 7 / 30 days, 14-day chart, pending orders, top products, low-stock alerts), orders (search, filters, status flow, notes, payment toggle, printable invoice), products (add/edit/hide/delete, multi-image upload, stock, badge), coupons (percent/fixed, minimum spend, expiry, usage limit), review moderation, customers, settings (shipping rules, bank details, WhatsApp number), newsletter CSV export.
 

@@ -88,6 +88,7 @@ Both front ends are React SPAs built with Vite and use client-side routing.
 | Folder | Purpose |
 | --- | --- |
 | `pages/` | One component per route: Home, Shop, Product, Cart, Checkout, OrderDone, Track, Account, Auth, Ingredients |
+| `whatsapp.js` | Builds the pre-filled "Order on WhatsApp" message from the server quote. See [decision 0007](./decisions/0007-whatsapp-order-is-a-chat-not-an-order.md). |
 | `components/` | Shared pieces: Header, Footer, CartDrawer, ProductCard, SearchOverlay, IngImage and others |
 | `context/` | `ShopContext` (cart state, saved in `localStorage`) and `AuthContext` (current user) |
 | `api.js` | The only place that calls the API |

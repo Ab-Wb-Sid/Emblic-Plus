@@ -9,12 +9,14 @@ import * as orders from "../controllers/orders.controller.js";
 import * as auth from "../controllers/auth.controller.js";
 import * as reviews from "../controllers/reviews.controller.js";
 import * as misc from "../controllers/misc.controller.js";
+import * as seo from "../controllers/seo.controller.js";
 
 const r = Router();
 
 r.get("/settings", misc.publicSettings);
 r.post("/newsletter", validate(schemas.newsletterSchema), misc.subscribe);
 
+r.get("/sitemap.xml", seo.sitemap);
 r.get("/products", products.listProducts);
 r.get("/products/:slug", products.getProduct);
 r.get("/products/:slug/reviews", reviews.listReviews);

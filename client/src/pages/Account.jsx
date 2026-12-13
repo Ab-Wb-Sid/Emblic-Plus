@@ -8,7 +8,7 @@ import { api } from "../api.js";
 import { CITIES, useSeo } from "../utils.js";
 
 export default function Account() {
-  useSeo("My account");
+  useSeo("My account", undefined, { noindex: true });
   const { user, setUser, ready, logout } = useAuth();
   const navigate = useNavigate();
   const [orders, setOrders] = useState(null);

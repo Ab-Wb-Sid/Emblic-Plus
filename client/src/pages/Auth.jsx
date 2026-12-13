@@ -24,7 +24,7 @@ function useAuthForm(action, initial) {
 }
 
 export function Login() {
-  useSeo("Log in");
+  useSeo("Log in", undefined, { noindex: true });
   const { user, login } = useAuth();
   const f = useAuthForm((v) => login(v.email, v.password), { email: "", password: "" });
   if (user) return <Navigate to="/account" replace />;
@@ -43,7 +43,7 @@ export function Login() {
 }
 
 export function Register() {
-  useSeo("Create account");
+  useSeo("Create account", undefined, { noindex: true });
   const { user, register } = useAuth();
   const f = useAuthForm(register, { name: "", email: "", password: "", phone: "" });
   if (user) return <Navigate to="/account" replace />;

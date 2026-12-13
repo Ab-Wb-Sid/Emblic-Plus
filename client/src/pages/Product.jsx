@@ -5,7 +5,7 @@ import ProductCard from "../components/ProductCard.jsx";
 import { useShop } from "../context/ShopContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { api } from "../api.js";
-import { money, imgSrc, fmtDate, useSeo } from "../utils.js";
+import { money, imgSrc, fmtDate, useSeo, useJsonLd } from "../utils.js";
 import NotFound from "./NotFound.jsx";
 
 function Reviews({ slug, onChanged }) {
@@ -80,6 +80,24 @@ export default function Product() {
 
   const p = data?.product;
   useSeo(p ? `${p.name} ${p.size}` : "Product", p?.short);
+  const abs = (src) => { const u = imgSrc(src); return u?.startsWith("/") ? window.location.origin + u : u; };
+  useJsonLd(p && {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: `${p.name} ${p.size}`.trim(),
+    description: p.short,
+    image: (p.images?.length ? p.images : [p.image]).filter(Boolean).map(abs),
+    sku: p.slug,
+    brand: { "@type": "Brand", name: "Emblic Plus" },
+    offers: {
+      "@type": "Offer",
+      url: window.location.origin + window.location.pathname,
+      priceCurrency: "PKR",
+      price: p.price,
+      availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
+    },
+    ...(p.ratingCount > 0 && { aggregateRating: { "@type": "AggregateRating", ratingValue: p.ratingAvg, reviewCount: p.ratingCount } })
+  });
 
   if (error?.status === 404) return <NotFound />;
   if (error) return <div className="container"><p className="form-error">{error.message}</p></div>;

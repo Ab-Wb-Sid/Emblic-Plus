@@ -27,7 +27,7 @@ function validate(f) {
 }
 
 export default function Checkout() {
-  useSeo("Checkout");
+  useSeo("Checkout", undefined, { noindex: true });
   const navigate = useNavigate();
   const { user } = useAuth();
   const { cart, quote, quoteReady, couponCode, clear } = useShop();

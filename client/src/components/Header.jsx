@@ -26,6 +26,27 @@ export default function Header() {
 
   useEffect(() => setMenu(false), [pathname]);
 
+  // Publish the real header height so sticky bars (e.g. the ingredients toolbar) sit flush beneath it at every width.
+  useEffect(() => {
+    const el = document.getElementById("header");
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--header-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Close the mobile menu with Escape or when tapping anywhere outside it.
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e) => e.key === "Escape" && setMenu(false);
+    const onTap = (e) => !e.target.closest("#header") && setMenu(false);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onTap);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onTap); };
+  }, [menu]);
+
   // highlight the nav link of the home-page section in view
   useEffect(() => {
     if (!isHome) return;

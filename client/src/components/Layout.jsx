@@ -20,6 +20,8 @@ function ScrollManager() {
 
 export default function Layout() {
   const { toast, openDrawer, closeDrawer, closeSearch, settings } = useShop();
+  const { pathname } = useLocation();
+  const hideWaOnSmall = pathname === "/cart" || pathname === "/checkout"; // it would sit on top of Apply / Place order
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && (closeDrawer(), closeSearch());
@@ -36,7 +38,7 @@ export default function Layout() {
       <CartDrawer />
       <SearchOverlay />
       {settings.whatsapp && (
-        <a className="wa-float" href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent("Hi Emblic Plus! I have a question about your hair oil.")}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp">
+        <a className={`wa-float ${hideWaOnSmall ? "wa-float--hide-sm" : ""}`} href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent("Hi Emblic Plus! I have a question about your hair oil.")}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp">
           <i className="fa-brands fa-whatsapp" />
         </a>
       )}

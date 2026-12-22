@@ -32,9 +32,11 @@ export default function Header() {
     if (!el) return;
     const set = () => document.documentElement.style.setProperty("--header-h", `${el.offsetHeight}px`);
     set();
-    const ro = new ResizeObserver(set);
+    // Wait for the header's shrink animation to finish: writing a :root variable on every frame restyles the whole page.
+    let timer;
+    const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(set, 150); });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => { clearTimeout(timer); ro.disconnect(); };
   }, []);
 
   // Close the mobile menu with Escape or when tapping anywhere outside it.

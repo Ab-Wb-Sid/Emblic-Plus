@@ -162,7 +162,7 @@ button { cursor: pointer; border: none; background: none; }
 .benefits { position: relative; background: var(--sage); padding: 64px 0; overflow: hidden; }
 .benefits::after {
   content: ""; position: absolute; inset: 0 0 0 40%;
-  background: url("/images/benefits.jpg") right center / cover no-repeat;
+  background: url("/images/benefits.webp") right center / cover no-repeat;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%);
           mask-image: linear-gradient(90deg, transparent, #000 35%);
 }

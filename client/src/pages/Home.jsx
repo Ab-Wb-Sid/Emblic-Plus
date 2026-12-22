@@ -89,7 +89,7 @@ export default function Home() {
   <section className="about" id="about">
     <div className="container about__grid">
       <div className="about__img">
-        <img src="/images/about.jpg" alt="Emblic Plus Hair Oil beside fresh amla fruit" loading="lazy" />
+        <img src="/images/about.webp" alt="Emblic Plus Hair Oil beside fresh amla fruit" loading="lazy" />
       </div>
       <div className="about__content">
         <p className="eyebrow">About Emblic Plus</p>

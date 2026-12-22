@@ -98,7 +98,6 @@ export default function Home() {
           Emblic Plus Hair Oil is crafted with carefully selected natural ingredients, combining the
           goodness of amla and powerful botanical oils to give your hair the nourishment it truly deserves.
         </p>
-        <a href="#benefits" className="btn btn-sm">Learn More <i className="fa-solid fa-arrow-right"></i></a>
       </div>
       <div className="about__points">
         <div className="point"><span className="icon-circle"><i className="fa-solid fa-leaf"></i></span><div><h4>100% Natural</h4><p>No harmful chemicals</p></div></div>

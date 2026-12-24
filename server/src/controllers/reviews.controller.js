@@ -34,7 +34,7 @@ export const createReview = asyncHandler(async (req, res) => {
   await Review.findOneAndUpdate(
     { product: product._id, user: req.user._id },
     { $set: { name: req.user.name, rating: req.body.rating, comment: req.body.comment, status: "pending" } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
   await recomputeRating(product._id);
   res.status(201).json({ message: "Thanks! Your review will appear once it has been approved." });

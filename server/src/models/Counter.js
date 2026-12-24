@@ -10,7 +10,7 @@ const counterSchema = new mongoose.Schema({ _id: String, seq: { type: Number, de
 counterSchema.statics.next = async function (name) {
   for (let attempt = 0; ; attempt++) {
     try {
-      const doc = await this.findOneAndUpdate({ _id: name }, { $inc: { seq: 1 } }, { new: true, upsert: true });
+      const doc = await this.findOneAndUpdate({ _id: name }, { $inc: { seq: 1 } }, { returnDocument: "after", upsert: true });
       return doc.seq;
     } catch (err) {
       if (err?.code !== 11000 || attempt >= 4) throw err;

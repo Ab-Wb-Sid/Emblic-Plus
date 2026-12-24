@@ -6,6 +6,8 @@ import { api } from "../api.js";
 import { money, useSeo } from "../utils.js";
 import { FEATURED, INGREDIENTS } from "../data/ingredients.js";
 import IngImage from "../components/IngImage.jsx";
+import { TESTIMONIALS } from "../data/testimonials.js";
+import Stars from "../components/Stars.jsx";
 
 function NewsletterForm() {
   const [email, setEmail] = useState("");
@@ -161,6 +163,7 @@ export default function Home() {
   </section>
 
   {/* ========== REVIEWS ========== */}
+  {TESTIMONIALS.length > 0 && (
   <section className="reviews" id="reviews">
     <div className="container">
       <div className="reviews__head">
@@ -174,41 +177,20 @@ export default function Home() {
         </div>
       </div>
       <div className="reviews__track" ref={track}>
-        <article className="review">
-          <span className="review__avatar">AK</span>
-          <div className="review__body">
-            <div className="stars"><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i></div>
-            <p>"My hair fall has reduced a lot and my hair feels much stronger now. Highly recommend!"</p>
-            <h5>Ayesha Khan</h5><span>Karachi</span>
-          </div>
-        </article>
-        <article className="review">
-          <span className="review__avatar">SA</span>
-          <div className="review__body">
-            <div className="stars"><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i></div>
-            <p>"This oil has made my hair so much softer and shinier. I love the natural fragrance too!"</p>
-            <h5>Sara Ahmed</h5><span>Lahore</span>
-          </div>
-        </article>
-        <article className="review">
-          <span className="review__avatar">FR</span>
-          <div className="review__body">
-            <div className="stars"><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i></div>
-            <p>"Finally a hair oil that actually works! My scalp feels healthier and my hair grows faster."</p>
-            <h5>Fatima Rizvi</h5><span>Islamabad</span>
-          </div>
-        </article>
-        <article className="review">
-          <span className="review__avatar">HM</span>
-          <div className="review__body">
-            <div className="stars"><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-regular fa-star"></i></div>
-            <p>"Bought the family pack for my mother and sisters. Lovely light texture, doesn't feel greasy."</p>
-            <h5>Hina Malik</h5><span>Faisalabad</span>
-          </div>
-        </article>
+        {TESTIMONIALS.map((t) => (
+          <article className="review" key={`${t.name}-${t.city}`}>
+            <span className="review__avatar">{t.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>
+            <div className="review__body">
+              <Stars rating={t.rating} />
+              <p>"{t.text}"</p>
+              <h5>{t.name}</h5><span>{t.city}</span>
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   </section>
+  )}
 
   {/* ========== CTA ========== */}
   <section className="cta">

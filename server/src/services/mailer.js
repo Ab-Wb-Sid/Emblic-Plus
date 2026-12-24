@@ -19,7 +19,8 @@ function getTransport() {
     transport = nodemailer.createTransport({
       host: env.mail.host,
       port: env.mail.port,
-      secure: env.mail.port === 465, // 465 = implicit TLS, 587 = STARTTLS
+      secure: env.mail.port === 465, // 465 = implicit TLS; 587 and 2525 = STARTTLS
+      requireTLS: env.isProd, // never send the SMTP password over an unencrypted connection
       auth: { user: env.mail.user, pass: env.mail.pass },
       connectionTimeout: 10_000,
       socketTimeout: 15_000

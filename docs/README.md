@@ -3,6 +3,7 @@
 | Document | What it answers |
 | --- | --- |
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | How the system is structured and why |
+| [`PRODUCTION_DEPLOYMENT_CHECKLIST.md`](./PRODUCTION_DEPLOYMENT_CHECKLIST.md) | Every manual step to put the store online |
 | [`decisions/`](./decisions/) | Why we chose X over Y (one short note per decision) |
 | [`../README.md`](../README.md) | How to install, configure and run the project |
 

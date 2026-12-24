@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { TESTIMONIALS } from "../data/testimonials.js";
 
 export const NAV = [
   ["/", "home", "Home"], ["/", "about", "About"], ["/", "benefits", "Benefits"],
-  ["/ingredients", "", "Ingredients"], ["/shop", "", "Shop"], ["/", "reviews", "Reviews"]
+  ["/ingredients", "", "Ingredients"], ["/shop", "", "Shop"], ...(TESTIMONIALS.length ? [["/", "reviews", "Reviews"]] : [])
 ];
 
 export default function Header() {

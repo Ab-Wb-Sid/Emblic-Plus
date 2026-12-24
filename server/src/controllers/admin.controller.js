@@ -10,7 +10,7 @@ import Settings from "../models/Settings.js";
 import Subscriber from "../models/Subscriber.js";
 import { env } from "../config/env.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { badRequest, conflict, notFound } from "../utils/ApiError.js";
+import { ApiError, badRequest, conflict, notFound } from "../utils/ApiError.js";
 import { toOrderDTO, escapeRegex, clampInt } from "../utils/dto.js";
 import { UPLOAD_DIR } from "../utils/paths.js";
 import { recomputeRating } from "./reviews.controller.js";
@@ -113,7 +113,7 @@ export const createProduct = asyncHandler(async (req, res) => {
 });
 
 export const updateProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true, runValidators: true });
+  const product = await Product.findByIdAndUpdate(req.params.id, { $set: req.body }, { returnDocument: "after", runValidators: true });
   if (!product) throw notFound("Product not found");
   res.json({ product });
 });
@@ -163,6 +163,9 @@ export const updateOrder = asyncHandler(async (req, res) => {
   if (status && status !== order.status) {
     if (order.status === "cancelled") throw conflict("A cancelled order can't be changed.");
     if (status === "cancelled") {
+      // claim the cancellation first, so two simultaneous requests can't both return the stock
+      const claim = await Order.updateOne({ _id: order._id, status: { $ne: "cancelled" } }, { $set: { status: "cancelled" } });
+      if (claim.modifiedCount !== 1) throw conflict("A cancelled order can't be changed.");
       // give the stock (and the coupon use) back
       await Promise.all(order.items.map((i) => Product.updateOne({ _id: i.product }, { $inc: { stock: i.qty } })));
       if (order.couponCode) await Coupon.updateOne({ code: order.couponCode, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } });
@@ -186,7 +189,7 @@ export const createCoupon = asyncHandler(async (req, res) => {
   res.status(201).json({ coupon: await Coupon.create(req.body) });
 });
 export const updateCoupon = asyncHandler(async (req, res) => {
-  const coupon = await Coupon.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true, runValidators: true });
+  const coupon = await Coupon.findByIdAndUpdate(req.params.id, { $set: req.body }, { returnDocument: "after", runValidators: true });
   if (!coupon) throw notFound("Coupon not found");
   res.json({ coupon });
 });
@@ -202,7 +205,7 @@ export const listReviews = asyncHandler(async (req, res) => {
   res.json({ reviews });
 });
 export const moderateReview = asyncHandler(async (req, res) => {
-  const review = await Review.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true });
+  const review = await Review.findByIdAndUpdate(req.params.id, { status: req.body.status }, { returnDocument: "after" });
   if (!review) throw notFound("Review not found");
   await recomputeRating(review.product);
   res.json({ review });
@@ -243,7 +246,7 @@ export const listCustomers = asyncHandler(async (req, res) => {
 /* ======================= SETTINGS ======================= */
 export const getSettings = asyncHandler(async (_req, res) => res.json({ settings: await Settings.get() }));
 export const updateSettings = asyncHandler(async (req, res) => {
-  const settings = await Settings.findOneAndUpdate({ key: "main" }, { $set: req.body }, { new: true, upsert: true });
+  const settings = await Settings.findOneAndUpdate({ key: "main" }, { $set: req.body }, { returnDocument: "after", upsert: true });
   res.json({ settings });
 });
 
@@ -268,6 +271,8 @@ export const uploadImage = asyncHandler(async (req, res) => {
     });
     return res.status(201).json({ url: result.secure_url });
   }
+
+  if (env.isProd) throw new ApiError(503, "Image storage is not configured");
 
   // local fallback (fine for development; most free hosts wipe the disk on redeploy, so use Cloudinary in production)
   await fs.mkdir(UPLOAD_DIR, { recursive: true });

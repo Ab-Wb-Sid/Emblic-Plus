@@ -1,0 +1,29 @@
+# Render Blueprint. Values marked "sync: false" are typed into the dashboard and never committed.
+services:
+  - type: web
+    name: emblic-plus-api
+    runtime: node
+    plan: free # sleeps when idle; change to a paid plan before real trading
+    region: singapore
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/ready
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: NODE_VERSION, value: "22" }
+      - { key: COOKIE_SAMESITE, value: lax }
+      - { key: COOKIE_SECURE, value: "true" }
+      - { key: CLIENT_URLS, value: "https://emblicplus.com,https://www.emblicplus.com,https://admin.emblicplus.com" }
+      - { key: SHOP_URL, value: "https://emblicplus.com" }
+      - { key: SMTP_HOST, value: smtp-relay.brevo.com }
+      - { key: SMTP_PORT, value: "2525" }
+      - { key: MAIL_FROM, value: "Emblic Plus <no-reply@emblicplus.com>" }
+      - { key: MONGODB_URI, sync: false }
+      - { key: JWT_SECRET, sync: false }
+      - { key: JWT_ADMIN_SECRET, sync: false }
+      - { key: CLOUDINARY_CLOUD_NAME, sync: false }
+      - { key: CLOUDINARY_API_KEY, sync: false }
+      - { key: CLOUDINARY_API_SECRET, sync: false }
+      - { key: SMTP_USER, sync: false }
+      - { key: SMTP_PASS, sync: false }

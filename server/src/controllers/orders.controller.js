@@ -31,7 +31,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     }
     if (q.coupon) {
       // increment first, then check the limit: a single atomic update, so two shoppers can't both take the last use
-      const c = await Coupon.findOneAndUpdate({ _id: q.coupon._id, isActive: true }, { $inc: { usedCount: 1 } }, { new: true });
+      const c = await Coupon.findOneAndUpdate({ _id: q.coupon._id, isActive: true }, { $inc: { usedCount: 1 } }, { returnDocument: "after" });
       if (!c) throw badRequest("That code isn't valid.");
       if (c.usageLimit > 0 && c.usedCount > c.usageLimit) {
         await Coupon.updateOne({ _id: c._id }, { $inc: { usedCount: -1 } });

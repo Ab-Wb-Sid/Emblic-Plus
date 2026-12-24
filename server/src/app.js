@@ -10,6 +10,7 @@ import { apiLimiter } from "./middleware/rateLimit.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { ApiError } from "./utils/ApiError.js";
 import { UPLOAD_DIR } from "./utils/paths.js";
+import { pingDB } from "./config/db.js";
 import publicRoutes from "./routes/public.js";
 import adminRoutes from "./routes/admin.js";
 
@@ -35,6 +36,12 @@ app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "7d" }));
 app.get("/api/health", (_req, res) =>
   res.json({ ok: true, db: mongoose.connection.readyState === 1 ? "connected" : "disconnected", time: new Date().toISOString() })
 );
+
+// Readiness: 503 unless the database actually answers. Render's health check points here.
+app.get("/api/ready", async (_req, res) => {
+  const ready = await pingDB();
+  res.set("Cache-Control", "no-store").status(ready ? 200 : 503).json({ ok: ready, db: ready ? "connected" : "disconnected" });
+});
 
 app.use("/api/admin", apiLimiter, adminRoutes);
 app.use("/api", apiLimiter, publicRoutes);

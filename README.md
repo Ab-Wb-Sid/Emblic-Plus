@@ -64,9 +64,6 @@ TEST_MONGODB_URI=mongodb://127.0.0.1:27017/emblic-test npm test --prefix server 
 
 The API suite **wipes the database in `TEST_MONGODB_URI`** — use a throw-away database, never your real one. It covers catalog, quotes, order creation, tampered prices, stock limits and rollback, coupon limits, tracking, auth, admin protection, status changes (cancel restores stock), product/coupon CRUD, settings and reviews. One test ("two simultaneous orders for the last item") checks the stock-reservation race; run it against real MongoDB/Atlas as part of the Testing phase.
 
-## 6. Going to production (preview — covered in the Deployment phase)
+## 6. Going to production
 
-- Set `NODE_ENV=production`, strong JWT secrets, `CLIENT_URLS` = your real front-end URLs.
-- Build the front ends with `VITE_API_URL=https://your-api-url` (see each `.env.example`).
-- Cookies across two different domains need `SameSite=None; Secure` (already the production default), but some browsers block third-party cookies. The most reliable setup is to put the API behind the same domain as the shop (a rewrite/proxy rule). The Deployment plan will cover this.
-- Use Cloudinary for images: free hosts wipe local disk on redeploy.
+Follow [`docs/PRODUCTION_DEPLOYMENT_CHECKLIST.md`](docs/PRODUCTION_DEPLOYMENT_CHECKLIST.md). The setup is described in [section 12 of the architecture](docs/ARCHITECTURE.md#12-deployment-architecture).

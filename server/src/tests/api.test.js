@@ -402,3 +402,20 @@ test("sitemap lists the shop pages and active products only", { skip }, async ()
   assert.doesNotMatch(xml, /hidden/);
   assert.doesNotMatch(xml, /checkout|cart|account/);
 });
+
+/* ---------------- readiness and cancellation ---------------- */
+test("ready endpoint confirms the database answers", { skip }, async () => {
+  const r = await browser()("/api/ready");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.db, "connected");
+});
+
+test("two simultaneous cancellations return the stock only once", { skip }, async () => {
+  await Product.create({ slug: "cancel-oil", name: "Cancel Oil", category: "single", price: 500, stock: 5 });
+  const placed = await browser()("/api/orders", { method: "POST", body: orderOf([{ slug: "cancel-oil", qty: 2 }]) });
+  const admin = browser();
+  await admin("/api/admin/auth/login", { method: "POST", body: { email: "admin@test.pk", password: "AdminPass123" } });
+  const cancel = () => admin(`/api/admin/orders/${placed.body.order.id}`, { method: "PATCH", body: { status: "cancelled" } });
+  await Promise.all([cancel(), cancel(), cancel()]);
+  assert.equal((await Product.findOne({ slug: "cancel-oil" })).stock, 5);
+});

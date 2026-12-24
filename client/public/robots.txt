@@ -8,5 +8,4 @@ Disallow: /track
 Disallow: /login
 Disallow: /register
 
-# After deployment, add the full address of the API's sitemap, for example:
-# Sitemap: https://YOUR-API-DOMAIN/api/sitemap.xml
+Sitemap: https://api.emblicplus.com/api/sitemap.xml

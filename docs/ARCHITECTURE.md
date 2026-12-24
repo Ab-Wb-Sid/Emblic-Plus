@@ -177,6 +177,7 @@ All endpoints are JSON. Public routes are mounted at `/api`, admin routes at `/a
 | GET | `/api/orders/track` | none | Guest tracking |
 | GET | `/api/orders/mine` | login | Order history |
 | POST | `/api/newsletter` | none | Subscribe |
+| GET | `/api/ready` | none | 200 only when the database answers, otherwise 503 |
 | POST / GET / PATCH | `/api/auth/register`, `login`, `logout`, `me`, `profile`, `password` | varies | Accounts |
 
 **Admin** (all behind `requireAdmin` except login)
@@ -240,20 +241,49 @@ The API refuses to start in production with default JWT secrets. The first admin
 
 Run `npm test` from the project root (uses Node's built-in test runner). Current tests cover the pricing logic (`pricing.test.js`), the email templates and the mailer's never-throw rule (`emailTemplates.test.js`), and API behaviour including order emails with a fake mail transport (`api.test.js`, needs `TEST_MONGODB_URI`).
 
-## 12. Deployment topology (planned)
+## 12. Deployment architecture
 
 ```mermaid
 flowchart LR
-    Browser --> FEHost["Static host<br/>client/ and admin/ builds"]
-    Browser --> APIHost["Node host<br/>server/"]
-    APIHost --> Atlas[(MongoDB Atlas)]
-    APIHost --> Cloudinary[(Cloudinary)]
+    Browser --> Shop["Cloudflare Pages<br/>emblicplus.com"]
+    Browser --> Admin["Cloudflare Pages<br/>admin.emblicplus.com"]
+    Browser -- "credentialed HTTPS" --> API["Render web service<br/>api.emblicplus.com"]
+    API --> Atlas[(MongoDB Atlas)]
+    API --> Cloudinary[(Cloudinary)]
+    API -- "SMTP 2525" --> Brevo[(Brevo)]
 ```
 
-- The two front ends build to static files (`npm run build`) and can be hosted on any static host.
-- The API runs as a Node service and needs the production environment variables above.
-- Cookies work most reliably when the API is served under the same domain as the shop (for example through a proxy or rewrite rule). Cross-domain setups need `SameSite=None; Secure` and may be blocked by some browsers' third-party cookie rules.
-- In Atlas, allow only the API host's IPs once the app is live.
+Hostinger holds the domain registration; Cloudflare holds DNS. The reasoning is in [decision 0009](./decisions/0009-deployment-hosting.md), and every dashboard step is in the [deployment checklist](./PRODUCTION_DEPLOYMENT_CHECKLIST.md).
+
+### Builds
+| Service | Root directory | Build | Output / start |
+| --- | --- | --- | --- |
+| Pages (shop) | `client` | `npm run build` | `dist` |
+| Pages (admin) | `admin` | `npm run build` | `dist` |
+| Render (API) | `server` | `npm ci --omit=dev` | `npm start` |
+
+Render settings are in [`render.yaml`](../render.yaml). Neither Pages project has a top-level `404.html`, so Pages serves `index.html` for unknown paths and refreshing `/shop` or `/orders/:id` works. Adding a `404.html` would break this. Response headers are in each app's `public/_headers`.
+
+### Environment variables
+| Where | Variables |
+| --- | --- |
+| Both Pages projects (build time) | `VITE_API_URL=https://api.emblicplus.com` |
+| Render, in `render.yaml` | `NODE_ENV`, `NODE_VERSION`, `CLIENT_URLS`, `SHOP_URL`, `COOKIE_SAMESITE`, `COOKIE_SECURE`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` |
+| Render, typed in the dashboard | `MONGODB_URI`, `JWT_SECRET`, `JWT_ADMIN_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SMTP_USER`, `SMTP_PASS` |
+| Only on your computer, for seeding | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
+
+Render sets `PORT` itself.
+
+### Release process
+Work on a branch, run `npm test` and `npm run build`, review, then merge to `main`. The hosts deploy from `main`. Roll back from the host's deploy history. A database change is not undone by a code rollback.
+
+### Database and backups
+Use a database named `emblic-plus` and a user limited to it. Seed once from your own computer. Free clusters have no dependable backups: take a `mongodump` at least weekly and before risky changes, keep it encrypted and outside the repository, and test a restore into a local database. Cloudinary images are not part of that dump.
+
+### Security notes
+- Secrets live only in host dashboards and a password manager.
+- The admin address is public; the protection is the admin login. Cloudflare Access can be added in front of it.
+- Rate limits are per client IP and rely on `trust proxy`. Confirm after deployment that two networks get separate limits.
 
 ## 13. Known limitations and future work
 

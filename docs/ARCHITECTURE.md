@@ -176,7 +176,7 @@ All endpoints are JSON. Public routes are mounted at `/api`, admin routes at `/a
 | POST | `/api/orders` | optional | Place an order |
 | GET | `/api/orders/track` | none | Guest tracking |
 | GET | `/api/orders/mine` | login | Order history |
-| POST | `/api/newsletter` | none | Subscribe |
+| POST | `/api/newsletter` | none | Subscribe; emails the welcome code once per address (20/hour per IP) |
 | GET | `/api/ready` | none | 200 only when the database answers, otherwise 503 |
 | POST / GET / PATCH | `/api/auth/register`, `login`, `logout`, `me`, `profile`, `password` | varies | Accounts |
 

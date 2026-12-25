@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { validate } from "../middleware/validate.js";
 import { optionalAuth, requireAuth } from "../middleware/auth.js";
-import { authLimiter, orderLimiter, trackLimiter } from "../middleware/rateLimit.js";
+import { authLimiter, newsletterLimiter, orderLimiter, trackLimiter } from "../middleware/rateLimit.js";
 import * as schemas from "../utils/schemas.js";
 import * as products from "../controllers/products.controller.js";
 import * as cart from "../controllers/cart.controller.js";
@@ -14,7 +14,7 @@ import * as seo from "../controllers/seo.controller.js";
 const r = Router();
 
 r.get("/settings", misc.publicSettings);
-r.post("/newsletter", validate(schemas.newsletterSchema), misc.subscribe);
+r.post("/newsletter", newsletterLimiter, validate(schemas.newsletterSchema), misc.subscribe);
 
 r.get("/sitemap.xml", seo.sitemap);
 r.get("/products", products.listProducts);

@@ -10,13 +10,13 @@ export const pkr = (n = 0) => `PKR ${Number(n).toLocaleString("en-US")}`;
 
 const BRAND = "#1f4d3a";
 
-function layout(title, bodyHtml) {
+function layout(title, bodyHtml, footer = "You are receiving this because you placed an order at Emblic Plus.") {
   return `<!doctype html><html><body style="margin:0;background:#f6f3ee;font-family:Arial,Helvetica,sans-serif;color:#222">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:8px;overflow:hidden">
 <tr><td style="background:${BRAND};color:#fff;padding:18px 24px;font-size:20px;font-weight:bold">Emblic Plus</td></tr>
 <tr><td style="padding:24px"><h1 style="margin:0 0 12px;font-size:20px">${esc(title)}</h1>${bodyHtml}</td></tr>
-<tr><td style="padding:16px 24px;background:#faf8f4;color:#777;font-size:12px">You are receiving this because you placed an order at Emblic Plus.</td></tr>
+<tr><td style="padding:16px 24px;background:#faf8f4;color:#777;font-size:12px">${esc(footer)}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -119,4 +119,17 @@ ${trackUrl ? `\nTrack your order: ${trackUrl}\n` : ""}
 Emblic Plus`;
 
   return { subject, text, html };
+}
+
+export function welcomeCode({ code, shopUrl }) {
+  const footer = "You are receiving this because this address was entered in the newsletter box at Emblic Plus. If that wasn't you, ignore this email.";
+  const html = layout(
+    "Welcome to the Emblic circle",
+    `<p style="margin:0 0 12px">Use this code at checkout for your discount:</p>
+<p style="margin:0 0 16px;font-size:24px;font-weight:bold;letter-spacing:2px">${esc(code)}</p>
+<p style="margin:0"><a href="${esc(shopUrl)}/shop" style="background:${BRAND};color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;display:inline-block">Shop now</a></p>`,
+    footer
+  );
+  const text = `Welcome to the Emblic circle.\n\nUse code ${code} at checkout for your discount.\nShop: ${shopUrl}/shop\n\n${footer}\n\nEmblic Plus`;
+  return { subject: "Your Emblic Plus discount code", text, html };
 }

@@ -30,7 +30,7 @@ export default function Checkout() {
   useSeo("Checkout", undefined, { noindex: true });
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { cart, quote, quoteReady, couponCode, clear } = useShop();
+  const { cart, quote, quoteReady, couponCode, clear, removeCoupon } = useShop();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -71,6 +71,11 @@ export default function Checkout() {
       clear();
       navigate("/order-confirmed", { replace: true, state: res });
     } catch (err) {
+      if (err.errors?.couponCode) {
+        removeCoupon();
+        setFormError(`${err.message} We removed the code, so check your total and place the order again.`);
+        return;
+      }
       // map server field errors ("customer.phone", "shipping.city" …) back onto the form
       const mapped = {};
       Object.entries(err.errors || {}).forEach(([k, v]) => { mapped[k === "paymentMethod" ? "payment" : k.split(".").pop()] = v; });

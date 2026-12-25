@@ -66,6 +66,7 @@ const changePasswordFor = ({ admin }) => asyncHandler(async (req, res) => {
   }
   user.passwordHash = await User.hash(newPassword);
   user.tokenVersion = (user.tokenVersion || 0) + 1;
+  user.set({ resetTokenHash: undefined, resetExpiresAt: undefined }); // cancel any emailed reset link
   await user.save();
   issueSession(res, user, { admin }); // keep this browser signed in
   res.json({ ok: true });

@@ -77,7 +77,7 @@ export function ShopProvider({ children }) {
 
   const value = {
     settings, cart, count, quote: quote || EMPTY_QUOTE, quoteReady: quote !== null || cart.length === 0, couponCode,
-    add, setQty, remove, clear, applyCoupon,
+    add, setQty, remove, clear, applyCoupon, removeCoupon: () => setCouponCode(null),
     drawerOpen, openDrawer: () => setDrawerOpen(true), closeDrawer: () => setDrawerOpen(false),
     searchOpen, openSearch: () => setSearchOpen(true), closeSearch: () => setSearchOpen(false),
     toast, notify

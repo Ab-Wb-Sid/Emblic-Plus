@@ -20,6 +20,10 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ["customer", "admin"], default: "customer" },
     // bumped on every password change; sessions signed with an older number are rejected
     tokenVersion: { type: Number, default: 0 },
+    // password reset: only a hash of the emailed token is stored
+    resetTokenHash: { type: String, select: false },
+    resetExpiresAt: { type: Date, select: false },
+    resetSentAt: { type: Date, select: false },
     phone: { type: String, trim: true },
     addresses: [addressSchema]
   },

@@ -34,6 +34,7 @@ export function Login() {
         <h1 className="section-title">Welcome back</h1>
         <Field label="Email" error={f.errors.email}><input type="email" value={f.form.email} onChange={f.set("email")} autoComplete="email" required /></Field>
         <Field label="Password" error={f.errors.password}><input type="password" value={f.form.password} onChange={f.set("password")} autoComplete="current-password" required /></Field>
+        <p className="small"><Link to="/forgot-password" className="link-arrow">Forgot your password?</Link></p>
         {f.error && <p className="form-error">{f.error}</p>}
         <button className="btn" disabled={f.busy}>{f.busy ? "Logging in…" : "Log in"}</button>
         <p className="muted small center">New here? <Link to="/register" className="link-arrow">Create an account</Link></p>

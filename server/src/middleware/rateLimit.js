@@ -8,3 +8,4 @@ export const authLimiter = make(15 * 60 * 1000, 30, "Too many login attempts. Tr
 export const orderLimiter = make(60 * 60 * 1000, 30, "Too many orders from this connection. Try again later.");
 export const trackLimiter = make(15 * 60 * 1000, 30, "Too many lookups. Try again later.");
 export const newsletterLimiter = make(60 * 60 * 1000, 20, "Too many sign-ups from this connection. Try again later.");
+export const resetLimiter = make(15 * 60 * 1000, 20, "Too many attempts. Try again in 15 minutes.");

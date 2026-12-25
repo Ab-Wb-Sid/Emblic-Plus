@@ -125,11 +125,23 @@ export function welcomeCode({ code, shopUrl }) {
   const footer = "You are receiving this because this address was entered in the newsletter box at Emblic Plus. If that wasn't you, ignore this email.";
   const html = layout(
     "Welcome to the Emblic circle",
-    `<p style="margin:0 0 12px">Use this code at checkout for your discount:</p>
+    `<p style="margin:0 0 12px">Use this code at checkout for a discount on your first order:</p>
 <p style="margin:0 0 16px;font-size:24px;font-weight:bold;letter-spacing:2px">${esc(code)}</p>
 <p style="margin:0"><a href="${esc(shopUrl)}/shop" style="background:${BRAND};color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;display:inline-block">Shop now</a></p>`,
     footer
   );
-  const text = `Welcome to the Emblic circle.\n\nUse code ${code} at checkout for your discount.\nShop: ${shopUrl}/shop\n\n${footer}\n\nEmblic Plus`;
+  const text = `Welcome to the Emblic circle.\n\nUse code ${code} at checkout for a discount on your first order.\nShop: ${shopUrl}/shop\n\n${footer}\n\nEmblic Plus`;
   return { subject: "Your Emblic Plus discount code", text, html };
+}
+
+export function passwordReset({ resetUrl }) {
+  const footer = "You are receiving this because a password reset was requested for this address at Emblic Plus. If that wasn't you, ignore this email: your password is unchanged.";
+  const html = layout(
+    "Reset your password",
+    `<p style="margin:0 0 16px">Use the button below to choose a new password. The link works once, for 30 minutes.</p>
+<p style="margin:0"><a href="${esc(resetUrl)}" style="background:${BRAND};color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;display:inline-block">Choose a new password</a></p>`,
+    footer
+  );
+  const text = `Reset your Emblic Plus password\n\nOpen this link to choose a new password (works once, for 30 minutes):\n${resetUrl}\n\n${footer}`;
+  return { subject: "Reset your Emblic Plus password", text, html };
 }

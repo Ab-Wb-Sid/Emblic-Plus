@@ -5,6 +5,7 @@ import Counter from "../models/Counter.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, conflict, notFound } from "../utils/ApiError.js";
 import { buildQuote } from "../services/quote.js";
+import { FIRST_ORDER_CODES, hasEarlierOrder } from "../services/firstOrder.js";
 import { toOrderDTO } from "../utils/dto.js";
 import { sendOrderPlacedEmail } from "../services/orderEmails.js";
 
@@ -14,11 +15,12 @@ export const createOrder = asyncHandler(async (req, res) => {
   const { items, couponCode, customer, shipping, paymentMethod } = req.body;
 
   // 1. Price everything on the server. Client-sent prices don't exist in this API.
-  const q = await buildQuote(items, couponCode);
+  const who = { userId: req.user?._id, phone: customer.phone, emails: [customer.email, req.user?.email] };
+  const q = await buildQuote(items, couponCode, who);
   if (q.removed.length) throw badRequest("Some products are no longer available. Please review your cart.");
   const short = q.lines.find((l) => !l.inStock);
   if (short) throw conflict(short.stock > 0 ? `Only ${short.stock} of ${short.name} left in stock.` : `${short.name} is out of stock.`);
-  if (couponCode && !q.couponApplied) throw badRequest(q.couponError || "That code isn't valid.");
+  if (couponCode && !q.couponApplied) throw badRequest(q.couponError || "That code isn't valid.", { couponCode: q.couponError || "That code isn't valid." });
 
   // 2. Reserve stock with atomic conditional updates (two shoppers can't both take the last bottle).
   const reserved = [];
@@ -56,6 +58,13 @@ export const createOrder = asyncHandler(async (req, res) => {
       total: q.total,
       statusHistory: [{ status: "pending", note: "Order placed" }]
     });
+
+    // Two checkouts sent at the same moment both pass the check above; only the earlier one keeps the discount.
+    if (FIRST_ORDER_CODES.includes(q.couponCode) && (await hasEarlierOrder(who, order._id))) {
+      await order.deleteOne();
+      const message = `${q.couponCode} is only for your first order.`;
+      throw badRequest(message, { couponCode: message });
+    }
 
     const bank = paymentMethod === "bank" ? q.settings.bank : null;
     res.status(201).json({ order: toOrderDTO(order), bank });

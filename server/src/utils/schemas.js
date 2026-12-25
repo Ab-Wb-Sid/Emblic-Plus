@@ -128,3 +128,10 @@ export const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Enter your current password").max(100),
   newPassword: z.string().min(8, "Password must be at least 8 characters").max(100)
 }).refine((p) => p.newPassword !== p.currentPassword, { message: "Choose a different password", path: ["newPassword"] });
+
+export const forgotPasswordSchema = z.object({ email: z.string().trim().email("Enter a valid email").toLowerCase() });
+
+export const resetPasswordSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/, "This link is invalid or has expired."),
+  password: z.string().min(8, "Password must be at least 8 characters").max(100)
+});

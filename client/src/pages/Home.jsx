@@ -28,7 +28,7 @@ function NewsletterForm() {
     return (
       <p className="nl-done">
         <i className="fa-solid fa-envelope-circle-check" />{" "}
-        {state.code ? <>Thanks! Use code <strong>{state.code}</strong> for 5% off.</> : state.message}
+        {state.code ? <>Thanks! Use code <strong>{state.code}</strong> for 5% off your first order.</> : state.message}
       </p>
     );
 

@@ -1,13 +1,14 @@
 import Product from "../models/Product.js";
 import Coupon from "../models/Coupon.js";
 import Settings from "../models/Settings.js";
+import { FIRST_ORDER_CODES, hasEarlierOrder } from "./firstOrder.js";
 import { computeTotals } from "../utils/pricing.js";
 
 /**
  * Turns [{slug, qty}] + optional coupon code into a fully priced cart,
  * using ONLY database prices. Shared by /cart/quote and /orders.
  */
-export async function buildQuote(items, couponCode) {
+export async function buildQuote(items, couponCode, who = {}) {
   const settings = await Settings.get();
 
   // merge duplicate slugs, cap qty
@@ -38,7 +39,8 @@ export async function buildQuote(items, couponCode) {
 
   const coupon = couponCode ? await Coupon.findOne({ code: couponCode.toUpperCase() }) : null;
   const couponMissing = Boolean(couponCode) && !coupon;
-  const totals = computeTotals({ lines, coupon, settings });
+  const notFirst = Boolean(coupon) && FIRST_ORDER_CODES.includes(coupon.code) && (await hasEarlierOrder(who));
+  const totals = computeTotals({ lines, coupon: notFirst ? null : coupon, settings });
 
   return {
     lines,
@@ -46,7 +48,7 @@ export async function buildQuote(items, couponCode) {
     coupon,
     ...totals,
     couponCode: totals.couponApplied ? coupon.code : null,
-    couponError: couponMissing ? "That code isn't valid." : totals.couponError,
+    couponError: couponMissing ? "That code isn't valid." : notFirst ? `${coupon.code} is only for your first order.` : totals.couponError,
     shippingFee: settings.shippingFee,
     freeShippingAt: settings.freeShippingAt,
     settings

@@ -442,3 +442,67 @@ test("two simultaneous cancellations return the stock only once", { skip }, asyn
   await Promise.all([cancel(), cancel(), cancel()]);
   assert.equal((await Product.findOne({ slug: "cancel-oil" })).stock, 5);
 });
+
+test("WELCOME5 works on the first order only, however the customer checks out", { skip }, async () => {
+  await Coupon.updateOne({ code: "WELCOME5" }, { $setOnInsert: { code: "WELCOME5", type: "percent", value: 5 } }, { upsert: true });
+  await Product.create({ slug: "first-oil", name: "First Oil", category: "single", price: 1000, stock: 10 });
+  const items = [{ slug: "first-oil", qty: 1 }];
+  const order = (api, phone, email = "") => api("/api/orders", { method: "POST", body: orderOf(items, { couponCode: "WELCOME5", customer: { ...customerBody, phone, email } }) });
+
+  const first = await order(browser(), "0311-2223334", "New@Example.pk");
+  assert.equal(first.status, 201);
+  assert.equal(first.body.order.discount, 50);
+
+  const samePhone = await order(browser(), "+923112223334");
+  assert.equal(samePhone.status, 400);
+  assert.ok(samePhone.body.errors.couponCode);
+  assert.equal((await order(browser(), "0322-0000001", "new@example.pk")).status, 400);
+  assert.equal((await Product.findOne({ slug: "first-oil" })).stock, 9, "a refused order must not hold stock");
+
+  await Order.updateOne({ orderNumber: first.body.order.orderNumber }, { status: "cancelled" });
+  assert.equal((await order(browser(), "0311-2223334")).status, 201, "a cancelled order doesn't count");
+
+  const both = await Promise.all([order(browser(), "0333-7654321"), order(browser(), "0333-7654321")]);
+  assert.ok(both.filter((r) => r.status === 201).length <= 1, "simultaneous checkouts get one discount at most");
+});
+
+test("password reset: single-use emailed link, no account disclosure, old sessions end", { skip }, async () => {
+  const { setTransport } = await import("../services/mailer.js");
+  const sent = [];
+  setTransport({ async sendMail(m) { sent.push(m); } });
+  const post = (api, path, body) => api(path, { method: "POST", body });
+  try {
+    const old = browser();
+    await post(old, "/api/auth/register", { name: "Reset Me", email: "reset@test.pk", password: "oldpassword1" });
+
+    const known = await post(browser(), "/api/auth/forgot-password", { email: "Reset@Test.pk" });
+    const unknown = await post(browser(), "/api/auth/forgot-password", { email: "nobody@test.pk" });
+    const admin = await post(browser(), "/api/auth/forgot-password", { email: "admin@test.pk" });
+    assert.deepEqual(known.body, unknown.body);
+    assert.deepEqual(known.body, admin.body);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(sent.length, 1, "only the real customer gets mail");
+    await post(browser(), "/api/auth/forgot-password", { email: "reset@test.pk" });
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(sent.length, 1, "cooldown between emails");
+
+    const token = sent[0].text.match(/#token=([a-f0-9]{64})/)[1];
+    assert.equal((await post(browser(), "/api/auth/reset-password", { token: "0".repeat(64), password: "newpassword1" })).status, 400);
+    assert.equal((await post(browser(), "/api/auth/reset-password", { token, password: "short" })).status, 400);
+    assert.equal((await post(browser(), "/api/auth/reset-password", { token, password: "newpassword1" })).status, 200);
+    assert.equal((await post(browser(), "/api/auth/reset-password", { token, password: "another12345" })).status, 400, "link works once");
+
+    assert.equal((await old("/api/auth/me")).body.user, null, "old session ended");
+    assert.equal((await post(browser(), "/api/auth/login", { email: "reset@test.pk", password: "oldpassword1" })).status, 401);
+    assert.equal((await post(browser(), "/api/auth/login", { email: "reset@test.pk", password: "newpassword1" })).status, 200);
+
+    await User.updateOne({ email: "reset@test.pk" }, { resetSentAt: null });
+    await post(browser(), "/api/auth/forgot-password", { email: "reset@test.pk" });
+    await new Promise((r) => setTimeout(r, 100));
+    const expired = sent[1].text.match(/#token=([a-f0-9]{64})/)[1];
+    await User.updateOne({ email: "reset@test.pk" }, { resetExpiresAt: new Date(Date.now() - 1000) });
+    assert.equal((await post(browser(), "/api/auth/reset-password", { token: expired, password: "newpassword2" })).status, 400);
+  } finally {
+    setTransport(null);
+  }
+});

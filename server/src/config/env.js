@@ -16,7 +16,7 @@ export const env = {
   admin: {
     name: process.env.ADMIN_NAME || "Emblic Admin",
     email: (process.env.ADMIN_EMAIL || "admin@emblicplus.com").toLowerCase(),
-    password: process.env.ADMIN_PASSWORD || "ChangeMe123!"
+    password: process.env.ADMIN_PASSWORD 
   },
   mail: {
     host: process.env.SMTP_HOST || "",

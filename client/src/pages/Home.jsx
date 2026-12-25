@@ -11,21 +11,26 @@ import Stars from "../components/Stars.jsx";
 
 function NewsletterForm() {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState({ status: "idle", code: "", error: "" });
+  const [state, setState] = useState({ status: "idle", code: "", message: "", error: "" });
 
   const submit = async (e) => {
     e.preventDefault();
     setState({ status: "loading", code: "", error: "" });
     try {
       const r = await api.post("/newsletter", { email });
-      setState({ status: "done", code: r.code, error: "" });
+      setState({ status: "done", code: r.code || "", message: r.message, error: "" });
     } catch (err) {
       setState({ status: "idle", code: "", error: err.message });
     }
   };
 
   if (state.status === "done")
-    return <p className="nl-done"><i className="fa-solid fa-envelope-circle-check" /> Thanks! Use code <strong>{state.code}</strong> for 5% off.</p>;
+    return (
+      <p className="nl-done">
+        <i className="fa-solid fa-envelope-circle-check" />{" "}
+        {state.code ? <>Thanks! Use code <strong>{state.code}</strong> for 5% off.</> : state.message}
+      </p>
+    );
 
   return (
     <form className="newsletter__form" onSubmit={submit}>

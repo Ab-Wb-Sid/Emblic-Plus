@@ -299,11 +299,34 @@ test("reviews: only after delivery, moderated, and they move the product rating"
   assert.equal(p.rating, Math.round(((4.8 * 10 + 2) / 11) * 10) / 10);
 });
 
-test("newsletter is idempotent", { skip }, async () => {
+test("newsletter: the code is emailed once per address, and shown only if email fails", { skip }, async () => {
+  const { setTransport } = await import("../services/mailer.js");
+  const sent = [];
+  let down = false;
+  setTransport({ async sendMail(m) { if (down) throw new Error("SMTP down"); sent.push(m); } });
   const api = browser();
-  assert.equal((await api("/api/newsletter", { method: "POST", body: { email: "a@b.pk" } })).status, 201);
-  assert.equal((await api("/api/newsletter", { method: "POST", body: { email: "a@b.pk" } })).status, 201);
-  assert.equal((await api("/api/newsletter", { method: "POST", body: { email: "bad" } })).status, 400);
+  const join = (email) => api("/api/newsletter", { method: "POST", body: { email } });
+  try {
+    const first = await join("a@b.pk");
+    assert.equal(first.status, 201);
+    assert.equal(first.body.code, undefined);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, "a@b.pk");
+    assert.ok(sent[0].text.includes("WELCOME5"));
+
+    assert.equal((await join("a@b.pk")).status, 201);
+    assert.equal(sent.length, 1, "no second email for the same address");
+
+    down = true;
+    assert.equal((await join("c@d.pk")).body.code, "WELCOME5");
+    down = false;
+    assert.equal((await join("c@d.pk")).body.code, undefined);
+    assert.equal(sent.length, 2, "a failed send can be retried");
+
+    assert.equal((await join("bad")).status, 400);
+  } finally {
+    setTransport(null);
+  }
 });
 
 /* ---------------- order emails ---------------- */

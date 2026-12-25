@@ -27,3 +27,5 @@ services:
       - { key: CLOUDINARY_API_SECRET, sync: false }
       - { key: SMTP_USER, sync: false }
       - { key: SMTP_PASS, sync: false }
+      - { key: BREVO_API_KEY, sync: false }
+      - { key: BREVO_LIST_ID, sync: false }

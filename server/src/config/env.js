@@ -16,7 +16,7 @@ export const env = {
   admin: {
     name: process.env.ADMIN_NAME || "Emblic Admin",
     email: (process.env.ADMIN_EMAIL || "admin@emblicplus.com").toLowerCase(),
-    password: process.env.ADMIN_PASSWORD 
+    password: process.env.ADMIN_PASSWORD || "ChangeMe123!"
   },
   mail: {
     host: process.env.SMTP_HOST || "",
@@ -24,6 +24,11 @@ export const env = {
     user: process.env.SMTP_USER || "",
     pass: process.env.SMTP_PASS || "",
     from: process.env.MAIL_FROM || "Emblic Plus <no-reply@emblicplus.com>"
+  },
+  // optional: newsletter sign-ups are copied to this Brevo list
+  brevo: {
+    apiKey: process.env.BREVO_API_KEY || "",
+    listId: Number(process.env.BREVO_LIST_ID) || 0
   },
   shopUrl: (process.env.SHOP_URL || "http://localhost:5173").replace(/\/+$/, ""),
   cloudinary: {

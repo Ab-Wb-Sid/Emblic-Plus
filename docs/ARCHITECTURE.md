@@ -178,7 +178,7 @@ All endpoints are JSON. Public routes are mounted at `/api`, admin routes at `/a
 | GET | `/api/orders/mine` | login | Order history |
 | POST | `/api/auth/forgot-password` | none | Email a 30-minute, single-use reset link (customers only) |
 | POST | `/api/auth/reset-password` | reset token | Set a new password and sign out other sessions |
-| POST | `/api/newsletter` | none | Subscribe; emails the welcome code once per address (20/hour per IP) |
+| POST | `/api/newsletter` | none | Subscribe; emails the welcome code once per address (20/hour per IP); copied to the Brevo list if `BREVO_API_KEY` and `BREVO_LIST_ID` are set |
 | GET | `/api/ready` | none | 200 only when the database answers, otherwise 503 |
 | POST / GET / PATCH | `/api/auth/register`, `login`, `logout`, `me`, `profile`, `password` | varies | Accounts |
 

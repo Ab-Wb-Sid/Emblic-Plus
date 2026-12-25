@@ -506,3 +506,49 @@ test("password reset: single-use emailed link, no account disclosure, old sessio
     setTransport(null);
   }
 });
+
+test("a slow first save cannot give two first-order discounts", { skip }, async () => {
+  await Product.create({ slug: "slow-oil", name: "Slow Oil", category: "single", price: 1000, stock: 10 });
+  const create = Order.create;
+  let calls = 0;
+  Order.create = async function (...a) {
+    if (++calls === 1) { const doc = new Order(a[0]); await new Promise((r) => setTimeout(r, 300)); return doc.save(); }
+    return create.apply(this, a);
+  };
+  try {
+    const send = () => browser()("/api/orders", { method: "POST", body: orderOf([{ slug: "slow-oil", qty: 1 }], { couponCode: "WELCOME5", customer: { ...customerBody, phone: "0346-7778889" } }) });
+    const r = await Promise.all([send(), send()]);
+    assert.equal(r.filter((x) => x.status === 201).length, 1);
+    assert.equal((await Product.findOne({ slug: "slow-oil" })).stock, 9);
+  } finally {
+    Order.create = create;
+  }
+});
+
+test("newsletter sign-up is copied to the Brevo list once, and a failure is retried next time", { skip }, async () => {
+  const { env } = await import("../config/env.js");
+  const real = globalThis.fetch;
+  const added = [];
+  let status = 500;
+  env.brevo.apiKey = "k"; env.brevo.listId = 7;
+  globalThis.fetch = (url, o) => {
+    if (!String(url).startsWith("https://api.brevo.com/")) return real(url, o);
+    added.push(JSON.parse(o.body).email);
+    return Promise.resolve(new Response(status === 204 ? null : "boom", { status }));
+  };
+  const join = async () => {
+    assert.equal((await browser()("/api/newsletter", { method: "POST", body: { email: "sync@test.pk" } })).status, 201);
+    await new Promise((r) => setTimeout(r, 150));
+  };
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    await join();             // Brevo is down: sign-up still succeeds
+    status = 204;
+    await join();             // retried and added
+    await join();             // already added: no further call
+    assert.deepEqual(added, ["sync@test.pk", "sync@test.pk"]);
+  } finally {
+    globalThis.fetch = real; console.error = originalError; env.brevo.apiKey = ""; env.brevo.listId = 0;
+  }
+});

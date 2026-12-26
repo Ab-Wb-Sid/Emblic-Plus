@@ -13,7 +13,7 @@ const FRAG = `
 precision highp float;
 varying vec2 uv;
 uniform sampler2D photo, map;
-uniform float oil, clock, soak;
+uniform float oil, clock;
 uniform vec2 px;
 float lum(vec3 c){ return dot(c, vec3(.3,.59,.11)); }
 void main(){
@@ -40,9 +40,9 @@ void main(){
   float tone = clamp(.12 + fibre * .5 + gloss * .45 + (light - .5) * .35, 0., 1.);
   vec3 gold = mix(vec3(.20,.085,.015), vec3(.72,.38,.045), smoothstep(0., .5, tone));
   gold = mix(gold, vec3(1.,.74,.28), smoothstep(.5, .95, tone));
-  float glint = smoothstep(.55, .95, fibre) * smoothstep(.35, .8, m.g) * smoothstep(.4, .7, light) * mix(flow, .4, soak);
+  float glint = smoothstep(.55, .95, fibre) * smoothstep(.35, .8, m.g) * smoothstep(.4, .7, light) * flow;
   gold += vec3(1.,.86,.5) * glint * .55;
-  float bead = m.g * smoothstep(.3, .0, abs(age - .13)) * (1. - soak);
+  float bead = m.g * smoothstep(.3, .0, abs(age - .13));
   gold += vec3(.9,.55,.12) * bead * .45;
 
   // wet sheen: warmer, glossier hair around the strands, arriving a little later
@@ -50,7 +50,7 @@ void main(){
   vec3 sheen = base * mix(vec3(1.), vec3(2.2,1.55,.85), wet) + vec3(.05,.024,.003) * wet;
 
   // thin places break up along the fibres instead of ending in a hard edge
-  float cover = smoothstep(.12, .7, body + (fibre - .5) * .55 * step(.02, body)) * mix(.92, .74, soak);
+  float cover = smoothstep(.12, .7, body + (fibre - .5) * .55 * step(.02, body)) * .9;
   gl_FragColor = vec4(mix(sheen, gold, cover), 1.);
 }`;
 
@@ -107,7 +107,7 @@ export async function createHairOil(canvas, isGone) {
   gl.uniform1i(u("photo"), 0);
   gl.uniform1i(u("map"), 1);
   gl.uniform2f(u("px"), 1.4 / PHOTO.w, 1.4 / PHOTO.h);
-  const U = { crop: u("crop"), oil: u("oil"), clock: u("clock"), soak: u("soak") };
+  const U = { crop: u("crop"), oil: u("oil"), clock: u("clock") };
 
   let dead = false;
   canvas.addEventListener("webglcontextlost", () => { dead = true; canvas.style.visibility = "hidden"; }, { once: true });
@@ -121,10 +121,9 @@ export async function createHairOil(canvas, isGone) {
       const c = cropFor(w, h);
       gl.uniform4f(U.crop, c.x, c.y, c.w, c.h);
     },
-    draw(oil, soak, clock) {
+    draw(oil, clock) {
       if (dead) return;
       gl.uniform1f(U.oil, oil);
-      gl.uniform1f(U.soak, soak);
       gl.uniform1f(U.clock, clock);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { useShop } from "../../context/ShopContext.jsx";
 import { money } from "../../utils.js";
-import { gsap, ScrollTrigger, useGSAP, prefersReduced } from "../../lib/motion.js";
+import { gsap, useGSAP, prefersReduced } from "../../lib/motion.js";
 import { OIL_SECONDS, PHOTO, createHairOil, cropFor } from "./hairOil.js";
 import { createStream } from "./stream.js";
 
@@ -11,46 +11,46 @@ const BOTTLE = { ratio: 142 / 600, axis: 0.5, neck: (300 - 79) / 600 };
 
 const POINTS = [["100% natural", "No harmful chemicals"], ["Gentle on the scalp", "Safe for daily use"], ["All hair types", "Straight, wavy or curly"]];
 
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+/** 0..1 progress of `y` between two scroll positions. */
+const ramp = (y, from, to) => clamp((y - from) / (to - from), 0, 1);
+const easeInOut = gsap.parseEase("power2.inOut");
+
 /**
  * Hero + "Start at the scalp": the bottle stands in for the "l" of Emblic, tips over,
  * and pours oil across the section edge onto her hair.
  *
- * One GSAP timeline runs the story. It waits after the first drops land until her head is on screen,
- * and stops while the scene is out of view.
+ * Scrolling is the only clock. Down moves the pour forward, up takes it back, and stopping stops it.
+ * The scene sticks for a while once her head is in view (`hold`), so the oil can reach the ends of her hair.
  */
 export default function Pour({ product }) {
   const { add } = useShop();
+  const track = useRef(null);
   const root = useRef(null);
-  const [status, setStatus] = useState("playing"); // playing | paused | done | still
-  const ctl = useRef(null);
 
   useGSAP(() => {
     const $ = (s) => root.current.querySelector(s);
     const bottle = $(".hero__bottle");
     const shadow = $(".hero__shadow");
-    const about = $(".about");
-    const photo = $(".about__photo img");
-    const hairCanvas = $(".about__photo canvas");
+    const photoBox = $(".about__photo");
+    const photo = photoBox.querySelector("img");
+    const hairCanvas = photoBox.querySelector("canvas");
     const stream = createStream($(".pour__stream"));
     const reduced = prefersReduced();
 
-    const s = { turn: 0, lift: 0, head: 0, tail: 0, thin: 1, oil: 0, soak: 0 };
     let geo = null;
     let hair = null;
-    let clock = 0;
-    let dirty = true;
-    let onScreen = true;
-    let hairSeen = false;
-    let waiting = false;
-    let userPaused = false;
+    let vh = window.innerHeight;
+    let vw = window.innerWidth;
+    let y = null; // scroll distance being drawn; eases towards the real one
     let gone = false;
 
     const measure = () => {
       const box = root.current.getBoundingClientRect();
       const l = $(".hero__l").getBoundingClientRect();
-      const a = about.querySelector(".about__photo").getBoundingClientRect();
-      const phone = window.innerWidth <= 760;
-      const h = phone ? Math.min(window.innerWidth * 0.74, window.innerHeight * 0.4) : Math.min(window.innerHeight * 0.75, window.innerWidth * 0.475);
+      const a = photoBox.getBoundingClientRect();
+      const phone = vw <= 760;
+      const h = phone ? Math.min(vw * 0.74, vh * 0.4) : Math.min(vh * 0.75, vw * 0.475);
       const centre = { x: l.left - box.left + l.width / 2, y: l.top - box.top + l.height / 2 + (phone ? h * 0.19 : 0) };
       Object.assign(bottle.style, { height: `${h}px`, width: `${h * BOTTLE.ratio}px`, left: `${centre.x - h * BOTTLE.ratio * BOTTLE.axis}px`, top: `${centre.y - h / 2}px`, transformOrigin: `${BOTTLE.axis * 100}% 50%`, visibility: "visible" });
       Object.assign(shadow.style, { width: `${h * 0.36}px`, left: `${centre.x - h * 0.18}px`, top: `${centre.y + h * 0.465}px` });
@@ -59,96 +59,83 @@ export default function Pour({ product }) {
       const rad = (turn * Math.PI) / 180;
       const dir = { x: Math.sin(rad), y: -Math.cos(rad) }; // where the neck points once tipped
       const crop = cropFor(a.width, a.height);
-      const to = { x: a.left - box.left + crop.crown.x, y: a.top - box.top + crop.crown.y };
+      const photoTop = a.top - box.top;
+      const to = { x: a.left - box.left + crop.crown.x, y: photoTop + crop.crown.y };
       // on phones the neck ends up right above her crown
       const shift = phone ? to.x - (centre.x + dir.x * h * BOTTLE.neck) + 2 : 0;
       const from = { x: centre.x + shift + dir.x * h * BOTTLE.neck, y: centre.y + dir.y * h * BOTTLE.neck };
-      geo = { turn, shift, h };
       stream.layout({ from, dir, to, size: h / 675 * (phone ? 1.55 : 1) });
       photo.style.objectPosition = `${crop.w < 1 ? (crop.x / (1 - crop.w)) * 100 : 50}% 0`;
       hair?.resize(a.width, a.height);
-      dirty = true;
+
+      // where the scene sticks: her whole head on screen, with some of the falling oil above it
+      const stick = photoTop - clamp(vh - a.height, vh * 0.08, vh * 0.3);
+      const hold = reduced ? 0 : vh * 0.9;
+      root.current.style.top = `${-stick}px`;
+      track.current.style.height = `${box.height + hold}px`;
+      const land = Math.min(vh * 0.5, stick * 0.7);
+      geo = { turn, shift, h, land, stick, hold, end: stick + hold };
     };
 
     const render = () => {
-      gsap.set(bottle, { rotation: s.turn * geo.turn, x: s.turn * geo.shift, y: -s.lift * geo.h * 0.03 });
-      shadow.style.opacity = Math.max(0, 1 - s.turn * 5);
-      stream.draw(s.head, s.tail, s.thin, clock);
-      hair?.draw(s.oil, s.soak, clock);
+      const { turn, shift, h, land, hold, end } = geo;
+      const tilt = reduced ? 1 : easeInOut(ramp(y, vh * 0.01, land * 0.62));
+      const head = reduced ? 1 : ramp(y, land * 0.56, land) ** 1.6;
+      const oil = reduced ? 1 : ramp(y, land, end - hold * 0.1);
+      const thin = reduced ? 1 : 1 - ramp(y, end - hold * 0.4, end - hold * 0.12);
+      const tail = reduced ? 0 : ramp(y, end - hold * 0.22, end - hold * 0.02) ** 1.5;
+      const flow = y / 130; // the ripples travel with the scroll too
+      gsap.set(bottle, { rotation: tilt * turn, x: tilt * shift, y: -Math.min(1, tilt * 6) * h * 0.03 });
+      shadow.style.opacity = Math.max(0, 1 - tilt * 5);
+      stream.draw(head, tail, thin, flow);
+      hair?.draw(oil * OIL_SECONDS, flow);
     };
 
-    measure();
-    const ro = new ResizeObserver(() => { measure(); render(); });
+    const scrolled = () => clamp(-track.current.getBoundingClientRect().top, 0, geo.end);
+    const redraw = () => { measure(); y = scrolled(); render(); };
+    redraw();
+
+    const ro = new ResizeObserver(redraw);
     ro.observe(root.current);
+    // a phone's address bar sliding away also fires "resize": ignore those small height changes
+    const onResize = () => {
+      if (window.innerWidth === vw && Math.abs(window.innerHeight - vh) < 130) return;
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      redraw();
+    };
+    window.addEventListener("resize", onResize);
+    document.fonts.ready.then(() => { if (!gone) redraw(); });
+
     createHairOil(hairCanvas, () => gone).then((h) => {
       if (!h) return;
       hair = h;
-      measure();
-      render();
+      redraw();
       hairCanvas.style.opacity = 1;
     }).catch(() => {}); // the plain photo stays
 
-    if (reduced) {
-      Object.assign(s, { turn: 1, head: 1, oil: OIL_SECONDS, soak: 0.6 });
-      render();
-      setStatus("still");
-      return () => { gone = true; ro.disconnect(); hair?.destroy(); };
-    }
-
-    const tl = gsap.timeline({ paused: true, onComplete: () => setStatus("done") });
-    tl.to(s, { lift: 1, duration: 0.5, ease: "power2.out" }, 0.9)
-      .to(s, { turn: 1, duration: 1.5, ease: "power3.inOut" }, 1)
-      .to(s, { head: 1, duration: 0.75, ease: "power1.in" }, 2.45)
-      .addPause("+=0.02", () => { if (hairSeen) queueMicrotask(sync); else waiting = true; })
-      .to(s, { oil: OIL_SECONDS, duration: OIL_SECONDS * 0.95, ease: "none" })
-      .to(s, { thin: 0, duration: 1, ease: "power1.in" }, "-=2.4")
-      .to(s, { tail: 1, duration: 0.6, ease: "power1.in" }, "-=1.4")
-      .to(s, { turn: 0, lift: 0, duration: 1.6, ease: "power3.inOut" }, "-=0.7")
-      .to(s, { soak: 1, duration: 3, ease: "sine.inOut" }, "<");
-
-    // plays only when the visitor wants it to, and can see it
-    function sync() {
-      if (gone) return;
-      if (waiting && hairSeen) waiting = false;
-      tl.paused(userPaused || !onScreen || waiting);
-      dirty = true;
-    }
-
     const tick = (_, delta) => {
-      if (!onScreen || userPaused) { if (dirty) { render(); dirty = false; } return; }
-      const busy = s.head - s.tail > 0.004 || tl.isActive();
-      if (!busy && !dirty) return;
-      clock += Math.min(delta, 50) / 1000;
+      const goal = scrolled();
+      if (goal === y) return;
+      y += (goal - y) * (1 - Math.exp(-Math.min(delta, 60) / 70)); // takes the steps out of a mouse wheel
+      if (Math.abs(goal - y) < 0.3) y = goal;
       render();
-      dirty = false;
     };
-    gsap.ticker.add(tick);
+    if (!reduced) gsap.ticker.add(tick);
 
-    ScrollTrigger.create({ trigger: root.current, start: "top bottom", end: "bottom top", onToggle: (t) => { onScreen = t.isActive; sync(); } });
-    ScrollTrigger.create({ trigger: about, start: "top 88%", end: "bottom top", onEnter: () => { hairSeen = true; sync(); } });
-
-    const img = bottle.querySelector("img");
-    Promise.all([document.fonts.ready, img.decode?.().catch(() => {})]).then(() => { if (gone) return; measure(); render(); sync(); });
-
-    ctl.current = () => {
-      if (tl.progress() === 1) {
-        Object.assign(s, { head: 0, tail: 0, thin: 1, oil: 0, soak: 0 });
-        userPaused = false;
-        setStatus("playing");
-        tl.pause(0);
-        return sync();
-      }
-      userPaused = !userPaused;
-      setStatus(userPaused ? "paused" : "playing");
-      sync();
+    return () => {
+      gone = true;
+      gsap.ticker.remove(tick);
+      window.removeEventListener("resize", onResize);
+      ro.disconnect();
+      hair?.destroy();
     };
-
-    return () => { gone = true; gsap.ticker.remove(tick); ro.disconnect(); hair?.destroy(); };
   }, { scope: root });
 
   const soldOut = product && product.stock < 1;
 
   return (
+    <div className="pour-track" ref={track}>
     <div className="pour" ref={root}>
       <section className="hero" id="home">
         <h1 className="hero__word" aria-label="Emblic Plus amla hair oil">
@@ -176,12 +163,10 @@ export default function Pour({ product }) {
         </div>
         <div className="about__points">
           <dl>{POINTS.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
-          {status !== "still" && (
-            <button className="pill about__pause" onClick={() => ctl.current?.()}>{{ playing: "Pause", paused: "Play", done: "Replay" }[status]}</button>
-          )}
         </div>
       </section>
       <canvas className="pour__stream" aria-hidden="true" />
+    </div>
     </div>
   );
 }

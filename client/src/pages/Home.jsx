@@ -21,9 +21,9 @@ const REST = INGREDIENTS.length - FEATURED.length;
 function Pack({ p }) {
   const many = bottleCount(p.image) > 2;
   return (
-    <Link to={`/product/${p.slug}`} className={`pack ${many ? "pack--big" : ""}`}>
+    <Link to={`/product/${p.slug}`} className={`pack ${many ? "pack--big" : ""} ${bottleCount(p.image) ? "" : "pack--photo"}`}>
       <h3 className="h2">{packName(p)}</h3>
-      <Bottles image={p.image} variant="step" className="pack__img" />
+      <Bottles image={p.image} variant="step" className="pack__img" eager />
       <p className="pack__price">
         <span>{p.size}</span>
         {p.stock < 1 ? <span>Sold out</span> : <><span>{money(p.price)}</span>{p.oldPrice ? <s>{money(p.oldPrice)}</s> : null}</>}
@@ -45,14 +45,6 @@ export default function Home() {
     gsap.from(".lead4__img", { clipPath: "inset(100% 0 0 0)", duration: 1.1, stagger: 0.09, ease: "power3.inOut", scrollTrigger: { trigger: ".lead4__grid", start: "top 82%", once: true } });
     gsap.from(".lead4__img img", { scale: 1.25, duration: 1.5, stagger: 0.09, scrollTrigger: { trigger: ".lead4__grid", start: "top 82%", once: true } });
   }, { scope: root });
-
-  useGSAP(() => {
-    if (prefersReduced() || !products?.length) return;
-    // the bottles rise into their cards, one after another
-    gsap.utils.toArray(".pack").forEach((card, i) => {
-      gsap.from(card.querySelectorAll(".pack__img img"), { yPercent: 115, duration: 1.1, delay: window.innerWidth > 760 ? i * 0.12 : 0, stagger: 0.1, ease: "power4.out", scrollTrigger: { trigger: card, start: "top 78%", once: true } });
-    });
-  }, { scope: root, dependencies: [products] });
 
   const single = products?.find((p) => p.slug === "hair-oil-200") || products?.[0];
 
@@ -77,8 +69,12 @@ export default function Home() {
       </section>
 
       {products?.length !== 0 && (
-        <section className={`packs packs--${products?.length || 3}`} id="shop" aria-label="Shop the oil">
-          {products ? products.map((p) => <Pack key={p.slug} p={p} />) : [1, 2, 3].map((i) => <div key={i} className="pack skeleton" />)}
+        <section id="shop" className="packs" aria-label="Shop the oil">
+          <div className={`packs__row packs__row--${Math.min(products?.length || 3, 3)}`}>
+            {products ? products.slice(0, 3).map((p) => <Pack key={p.slug} p={p} />) : [1, 2, 3].map((i) => <div key={i} className="pack skeleton" />)}
+          </div>
+          {/* a 4th product onwards gets wide cards of its own, so the first three keep their size */}
+          {products?.length > 3 && <div className="packs__row packs__row--more">{products.slice(3).map((p) => <Pack key={p.slug} p={p} />)}</div>}
         </section>
       )}
 

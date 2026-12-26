@@ -1,5 +1,6 @@
 /* ---------- Hero + pour ---------- */
-.pour { position: relative; margin-top: calc(var(--header-h) * -1); overflow-x: clip; }
+.pour-track { margin-top: calc(var(--header-h) * -1); transition: none; } /* taller than the scene: the extra scroll lets the oil finish */
+.pour { position: sticky; overflow-x: clip; }
 .hero { position: relative; display: grid; grid-template-columns: 1fr minmax(0, 330px); grid-template-rows: 1fr auto; align-items: end; gap: 0 40px; min-height: clamp(620px, calc(100svh + 40px), 82vw); padding: calc(var(--header-h) + 10px) var(--gutter) 58px; }
 .hero__word { grid-column: 1 / -1; align-self: center; justify-self: center; font-size: 28.6vw; font-weight: 600; line-height: .74; letter-spacing: -.013em; white-space: nowrap; user-select: none; }
 .hero__l { display: inline-block; line-height: .74; }
@@ -23,7 +24,6 @@
 .about__points dl div:last-child { border-bottom: 1px solid rgb(12 59 39 / .55); }
 .about__points dt { font-size: 21px; font-weight: 500; letter-spacing: -.02em; }
 .about__points dd { font-size: 17px; }
-.about__pause { margin-top: 26px; min-width: 92px; justify-content: center; background: var(--mist); }
 
 @media (max-width: 1020px) {
   .about { display: grid; grid-template-columns: 1fr 1fr; aspect-ratio: auto; min-height: 0; background: var(--sage); }
@@ -49,7 +49,6 @@
   .about__points dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 15px 0; }
   .about__points dt { font-size: 17px; }
   .about__points dd { font-size: 16px; text-align: right; }
-  .about__pause { background: transparent; }
 }
 
 /* ---------- Four ingredients ---------- */
@@ -78,8 +77,9 @@
 }
 
 /* ---------- Packs ---------- */
-.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--gap); padding: var(--gap) var(--edge); }
-.packs--3 { grid-template-columns: 246fr 246fr 370fr; }
+.packs { display: grid; gap: var(--gap); padding: var(--gap) var(--edge); }
+.packs__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: var(--gap); }
+.packs__row--3 { grid-template-columns: 246fr 246fr 370fr; }
 .pack { position: relative; height: clamp(480px, 43vw, 760px); padding: 24px 26px; background: #fff; overflow: hidden; }
 .pack.skeleton { background: var(--sage); }
 .pack--big { background: var(--lime); }
@@ -92,13 +92,18 @@
 .pack .bottles--1 { right: 18%; }
 .pack .bottles--2 { right: 5.5%; height: 72%; }
 .pack .bottles--3 { right: 3.2%; bottom: -13%; height: 88%; }
-.pack .bottles--photo { inset: 90px 26px 130px; height: auto; }
+.pack .bottles--photo { inset: 124px 26px 136px; height: auto; }
+.packs__row--more .pack { height: clamp(380px, 34vw, 600px); }
+.packs__row--more .pack__price { max-width: 34%; }
+.packs__row--more .pack h3 { max-width: 40%; }
+.packs__row--more .bottles--photo { inset: 0 0 0 54%; }
+.pack--photo:hover .pack__img { translate: none; }
 @media (max-width: 1100px) and (min-width: 761px) {
-  .packs--3 { grid-template-columns: 1fr 1fr; }
-  .packs--3 .pack--big { grid-column: 1 / -1; }
+  .packs__row--3 { grid-template-columns: 1fr 1fr; }
+  .packs__row--3 .pack:nth-child(3) { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .packs, .packs--3 { grid-template-columns: 1fr; }
+  .packs__row--3 { grid-template-columns: 1fr; }
   .pack { height: 330px; padding: 16px 18px; }
   .pack h3, .pack--big h3 { font-size: 34px; }
   .pack__price { left: 18px; bottom: 18px; font-size: 18px; }
@@ -106,7 +111,10 @@
   .pack .bottles--1 { right: 13%; }
   .pack .bottles--2 { right: 7%; height: 80%; }
   .pack .bottles--3 { right: 3%; height: 92%; bottom: -10%; }
-  .pack .bottles--photo { inset: 70px 18px 60px 45%; }
+  .pack .bottles--photo, .packs__row--more .bottles--photo { inset: 0 0 0 46%; }
+  .pack--photo h3, .packs__row--more .pack h3, .pack--photo .pack__price { max-width: 42%; }
+  .packs__row--more .pack { height: 330px; }
+  .pack--photo h3, .packs__row--more .pack--photo h3 { font-size: 28px; }
 }
 
 /* ---------- Customer quotes (hidden until testimonials.js has entries) ---------- */

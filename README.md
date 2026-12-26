@@ -1,69 +1,222 @@
-# Emblic Plus — MERN store + admin dashboard
+# Emblic Plus
 
+Online shop and admin dashboard for **Emblic Plus**, an amla hair oil brand in Pakistan. Built on the MERN stack: a React storefront, a separate React admin, and one Express API on MongoDB.
+
+**Live shop:** [emblicplus.com](https://emblicplus.com)
+
+![Scrolling the home page: the bottle tips over and oil pours down through the hair](docs/screenshots/pour.webp)
+
+The pour is driven by scrolling. Scroll down and the bottle tips, the oil falls and runs through her hair; scroll up and it goes back.
+
+[Screenshots](#screenshots) · [Features](#features) · [Tech stack](#tech-stack) · [Run it locally](#run-it-locally) · [Environment variables](#environment-variables) · [API](#api) · [Tests](#tests) · [Deployment](#deployment)
+
+## Screenshots
+
+### Shop
+
+| Shop | Ingredients |
+| --- | --- |
+| ![Shop page with one bottle, twin pack and family pack](docs/screenshots/shop.webp) | ![Ingredients page, filtered by how well each one has been studied](docs/screenshots/ingredients.webp) |
+| **Ingredient details with sources** | **Checkout** |
+| ![Side panel for rosemary with benefits and research](docs/screenshots/ingredient-sources.webp) | ![Checkout form beside the order summary](docs/screenshots/checkout.webp) |
+
+![The shop on a phone: home, oil pour, shop, ingredients and bag](docs/screenshots/phone.webp)
+
+### Admin dashboard
+
+![Admin overview with revenue, pending orders and stock](docs/screenshots/admin-overview.webp)
+
+| Orders | Order and invoice |
+| --- | --- |
+| ![Order list with search, filters and statuses](docs/screenshots/admin-orders.webp) | ![Order page with status buttons, history and printable invoice](docs/screenshots/admin-order.webp) |
+
+![The admin on a phone](docs/screenshots/admin-phone.webp)
+
+<sub>All customers and orders shown are sample data.</sub>
+
+## Features
+
+**For customers**
+- Shop, product pages with reviews, search, bag and checkout
+- Cash on delivery, or bank transfer, JazzCash and Easypaisa
+- Order on WhatsApp: the bag is sent as a ready-written message
+- Order tracking with order number and phone, no account needed
+- Accounts with saved address, order history and password reset
+- 26 ingredients, each with its benefits, how well it has been studied, and links to the sources
+- Newsletter sign-up with a first-order discount code
+
+**For staff**
+- Overview: revenue, 14-day chart, pending orders, units sold, low stock
+- Orders: search, filters, status steps with notes, payment status, printable invoice
+- Products: add, edit, hide, image uploads, stock and sale prices
+- Coupons, review approval, customers, shipping rules, bank details and subscriber export
+
+**Built in**
+- The server sets every price. The browser only sends product and quantity.
+- Stock is reserved with atomic updates, so the last bottle can't be sold twice.
+- Customer and admin sessions are separate, in httpOnly cookies. Passwords are hashed with bcrypt.
+- Input is validated with Zod. Helmet, a CORS allow-list and rate limits are on.
+- Works from 360px phones up, by keyboard, and with reduced motion.
+
+## Tech stack
+
+| Part | Built with |
+| --- | --- |
+| Shop (`client/`) | React 18, Vite, React Router, GSAP + ScrollTrigger, Lenis, WebGL |
+| Admin (`admin/`) | React 18, Vite, React Router, Recharts |
+| API (`server/`) | Node.js, Express, Mongoose, Zod, JWT, Nodemailer, Multer |
+| Data and services | MongoDB, plus optional Cloudinary (images) and Brevo (email) |
+
+```mermaid
+flowchart LR
+    Customer([Customer]) --> Shop["client/<br/>:5173"]
+    Staff([Staff]) --> Admin["admin/<br/>:5174"]
+    Shop --> API["server/<br/>:5000"]
+    Admin --> API
+    API --> DB[(MongoDB)]
+    API -.-> Cloudinary
+    API -.-> Email["Email (SMTP / Brevo)"]
 ```
-emblic-plus/
-  server/   Express + MongoDB REST API        → http://localhost:5000
-  client/   React (Vite) storefront           → http://localhost:5173
-  admin/    React (Vite) admin dashboard      → http://localhost:5174
-```
 
-## 1. Run it locally
+## Run it locally
 
-You need **Node 18+** and a MongoDB: either a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster (copy its connection string) or a local MongoDB.
+You need **Node.js 20.19 or newer** (22 recommended) and **MongoDB**, either installed locally or a free [Atlas](https://www.mongodb.com/atlas) cluster.
 
 ```bash
-npm run install:all                 # installs root + server + client + admin
-cp server/.env.example server/.env  # then edit server/.env (see below)
-npm run seed                        # loads your 4 products, 2 coupons, settings and the first admin
-npm run dev                         # starts API + shop + admin together
+git clone https://github.com/Ab-Wb-Sid/Emblic-Plus.git
+cd Emblic-Plus
+npm run install:all
+cp server/.env.example server/.env
 ```
 
-Edit `server/.env`:
-
-| Variable | What to put |
-|---|---|
-| `MONGODB_URI` | Your Atlas/local connection string |
-| `JWT_SECRET`, `JWT_ADMIN_SECRET` | Two different long random strings (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin login created by `npm run seed` |
-| `CLIENT_URLS` | Allowed front-end origins (default is fine locally) |
-| `CLOUDINARY_*` | Optional. Without them, uploaded product images are saved to `server/uploads/` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional. Outgoing mail for order emails (confirmation, shipped). Without them, emails are skipped and orders work as before. Brevo's free SMTP relay works well. |
-| `SHOP_URL` | Your storefront address, used for the "Track your order" link in emails and the sitemap (default `http://localhost:5173`) |
-
-Then open the shop at `localhost:5173` and the dashboard at `localhost:5174` (sign in with the admin email/password from `.env`). Set a strong `ADMIN_PASSWORD` **before** the first `npm run seed`: the seed never overwrites an existing admin. Change the password later under **Settings** in the dashboard.
-
-`npm run seed` is safe to re-run: it only inserts what's missing and never overwrites your edits. `npm run seed --prefix server -- --fresh` wipes products, coupons and orders first.
-
-## 2. What's in it
-
-**Storefront:** home, shop (filter/sort/search), product page with gallery + reviews, cart drawer, cart page, checkout (COD or bank/JazzCash/Easypaisa), order confirmation, guest order tracking, accounts (register, login, saved address, order history), WhatsApp chat button, an "Order on WhatsApp" button on the cart page that sends the cart as a pre-filled message, loading skeletons, per-page titles and descriptions, a sitemap, `noindex` on private pages, product structured data, order emails (confirmation and shipped) when the customer gave an email address.
-
-**Admin dashboard:** overview (revenue today / 7 / 30 days, 14-day chart, pending orders, top products, low-stock alerts), orders (search, filters, status flow, notes, payment toggle, printable invoice), products (add/edit/hide/delete, multi-image upload, stock, badge), coupons (percent/fixed, minimum spend, expiry, usage limit), review moderation, customers, settings (shipping rules, bank details, WhatsApp number), newsletter CSV export.
-
-## 3. The rules the backend enforces
-
-- **The browser never sets a price.** It sends product slugs and quantities; the server looks up prices, applies the coupon and the shipping rule, and computes the total (`server/src/utils/pricing.js` is the only place money is calculated; the cart preview and the real order use the same function).
-- **Prices are frozen into each order line**, so editing a price later never changes old orders.
-- **Stock is reserved with conditional atomic updates** at order time and restored if the order fails or is cancelled.
-- **Admin routes check a separate admin cookie and re-read the user's role from the database on every request.** A customer session can never open `/api/admin/*`.
-- Passwords are bcrypt-hashed; sessions are httpOnly JWT cookies; input is validated with Zod; NoSQL operators are stripped; helmet, CORS allow-list and rate limits are on.
-- Reviews need a **delivered** order for that product and are moderated before they count towards the rating.
-
-## 4. API cheat-sheet
-
-Public: `GET /api/products?category=&sort=&q=` · `GET /api/products/:slug` · `POST /api/cart/quote` · `POST /api/orders` · `GET /api/orders/track?orderNumber=&phone=` · `POST /api/auth/register|login|logout|password` · `GET /api/auth/me` · `GET /api/orders/mine` · `GET|POST /api/products/:slug/reviews` · `POST /api/newsletter` · `GET /api/settings` · `GET /api/health`
-
-Admin (cookie from `POST /api/admin/auth/login`): `/api/admin/stats` · `/products` (CRUD) · `/upload` · `/orders` (+ `PATCH /:id`) · `/coupons` (CRUD) · `/reviews` · `/customers` · `/settings` · `/subscribers/export`
-
-## 5. Tests
+Open `server/.env` and set the database address, two secrets and an admin password (see [below](#environment-variables)). Then:
 
 ```bash
-npm test --prefix server                                  # pricing rules (no database needed)
-TEST_MONGODB_URI=mongodb://127.0.0.1:27017/emblic-test npm test --prefix server   # + full API suite
+npm run seed   # adds the products, coupons, settings and first admin
+npm run dev    # starts the API, shop and admin together
 ```
 
-The API suite **wipes the database in `TEST_MONGODB_URI`** — use a throw-away database, never your real one. It covers catalog, quotes, order creation, tampered prices, stock limits and rollback, coupon limits, tracking, auth, admin protection, status changes (cancel restores stock), product/coupon CRUD, settings and reviews. One test ("two simultaneous orders for the last item") checks the stock-reservation race; run it against real MongoDB/Atlas as part of the Testing phase.
+| App | Address |
+| --- | --- |
+| Shop | http://localhost:5173 |
+| Admin | http://localhost:5174 |
+| API | http://localhost:5000/api/health |
 
-## 6. Going to production
+Sign in to the admin with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env`.
 
-Follow [`docs/PRODUCTION_DEPLOYMENT_CHECKLIST.md`](docs/PRODUCTION_DEPLOYMENT_CHECKLIST.md). The setup is described in [section 12 of the architecture](docs/ARCHITECTURE.md#12-deployment-architecture).
+`npm run seed` is safe to run again: it only adds what is missing. To wipe products, coupons and orders on a **local** database and start over, run `npm run seed --prefix server -- --fresh`.
+
+## Environment variables
+
+Everything goes in `server/.env`. [`server/.env.example`](server/.env.example) lists every option.
+
+| Variable | Needed | What it is |
+| --- | --- | --- |
+| `MONGODB_URI` | Yes | Database connection string |
+| `JWT_SECRET`, `JWT_ADMIN_SECRET` | Yes | Two different long random strings |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Yes | First admin login. Set the password before the first seed. |
+| `CLIENT_URLS` | Yes | Front-end addresses allowed to call the API |
+| `SHOP_URL` | Production | Shop address used in emails and the sitemap |
+| `COOKIE_SAMESITE`, `COOKIE_SECURE` | Production | Use `lax` and `true` over HTTPS |
+| `SMTP_*`, `MAIL_FROM` | Optional | Order and account emails |
+| `CLOUDINARY_*` | Optional | Image hosting. Without it, uploads are saved in `server/uploads/`. |
+| `BREVO_API_KEY`, `BREVO_LIST_ID` | Optional | Copies newsletter sign-ups to a Brevo list |
+
+Generate a secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+The front ends need `VITE_API_URL` (the API address) in production only. Never commit a `.env` file.
+
+## Project structure
+
+```
+Emblic-Plus/
+├── client/              Shop
+│   └── src/
+│       ├── components/  Shared pieces; pour/ holds the oil animation
+│       ├── pages/       One file per page
+│       ├── data/        Ingredients, policies, social links
+│       ├── lib/         Animation and smooth-scroll setup
+│       └── styles/      base.css is the design system
+├── admin/               Dashboard
+├── server/
+│   └── src/             routes → middleware → controllers → services → models
+└── docs/                Architecture, decisions, screenshots
+```
+
+Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how it fits together and [`docs/decisions/`](docs/decisions/) for why it was built this way.
+
+## API
+
+All paths start with `/api`.
+
+<details>
+<summary><strong>Public and customer endpoints</strong></summary>
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/products`, `/products/:slug` | List (`category`, `sort`, `q`, `limit`) and details |
+| GET, POST | `/products/:slug/reviews` | Read reviews; post one (signed in, delivered order) |
+| POST | `/cart/quote` | Price a bag, with an optional coupon |
+| POST | `/coupons/validate` | Check a coupon |
+| POST | `/orders` | Place an order |
+| GET | `/orders/track` | Track by `orderNumber` and `phone` |
+| GET | `/orders/mine` | Signed-in customer's orders |
+| POST | `/auth/register`, `/auth/login`, `/auth/logout` | Account sessions |
+| GET | `/auth/me` | Current customer |
+| PATCH | `/auth/profile` | Update details and address |
+| POST | `/auth/password`, `/auth/forgot-password`, `/auth/reset-password` | Change or reset a password |
+| POST | `/newsletter` | Subscribe |
+| GET | `/settings`, `/sitemap.xml` | Shop settings and sitemap |
+| GET | `/health`, `/ready` | Server and database checks |
+
+</details>
+
+<details>
+<summary><strong>Admin endpoints</strong></summary>
+
+These start with `/api/admin` and need an admin session.
+
+| Path | Purpose |
+| --- | --- |
+| `/auth/login`, `/auth/logout`, `/auth/me`, `/auth/password` | Admin session |
+| `/stats` | Overview figures |
+| `/products`, `/upload` | Products and images |
+| `/orders`, `/orders/:id` | Orders and status changes |
+| `/coupons` | Discount codes |
+| `/reviews` | Review approval |
+| `/customers` | Customer list |
+| `/settings` | Shipping, contact and bank details |
+| `/subscribers/export` | Newsletter list as CSV |
+
+</details>
+
+## Tests
+
+```bash
+npm test
+```
+
+This runs the tests that need no database. To run the full API suite, point it at a throw-away database:
+
+```bash
+# macOS / Linux
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017/emblic-test npm test
+
+# Windows PowerShell
+$env:TEST_MONGODB_URI="mongodb://127.0.0.1:27017/emblic-test"; npm test
+```
+
+> **Warning:** the full suite wipes the database in `TEST_MONGODB_URI`. Never use your real one.
+
+## Deployment
+
+The three parts deploy separately:
+
+- **Shop and admin** are static sites. Build with `npm run build` in `client/` or `admin/` and publish `dist/`. Set `VITE_API_URL` to the API address.
+- **API** runs on any Node.js host with `npm start` in `server/`. A [`render.yaml`](render.yaml) is included for Render.
+
+In production, use new secrets, HTTPS cookies and your real addresses in `CLIENT_URLS` and `SHOP_URL`. The full setup is in [section 12 of the architecture](docs/ARCHITECTURE.md#12-deployment-architecture).

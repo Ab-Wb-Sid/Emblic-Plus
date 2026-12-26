@@ -12,6 +12,8 @@ The storefront was redesigned (flat colour blocks, one typeface, a bottle that p
 - **The oil on the hair is a small WebGL shader** (`components/pour/hairOil.js`) over the real photo. `oil-map.webp` says when and where oil arrives. Without WebGL the plain photo shows.
 - Fonts are self-hosted and Font Awesome is gone, so the shop loads nothing from third-party hosts.
 
+- **The admin uses the same tokens and components in `admin/src/admin.css`**, with no animation library. Order states carry a marker that fills up as well as a colour.
+
 ## Alternatives considered
 - **Motion (Framer Motion):** very good for component transitions, weaker for one long timeline that drives a canvas and a shader.
 - **A video of the pour:** a larger download, can't cross the edge between two sections, and can't adapt to the screen shape.

@@ -10,20 +10,20 @@ export function Products() {
 
   return (
     <>
-      <PageHead title="Products"><Link to="/products/new" className="btn"><i className="fa-solid fa-plus" /> Add product</Link></PageHead>
+      <PageHead title="Products"><Link to="/products/new" className="btn">Add product</Link></PageHead>
       <Card>
         <Err>{error}</Err>
-        <div className="tablewrap"><table>
+        <div className="tablewrap"><table className="rows rows--img">
           <thead><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Visible</th><th></th></tr></thead>
           <tbody>{data?.products.map((p) => (
             <tr key={p._id}>
               <td><img className="thumb" src={imgSrc(p.images?.[0])} alt="" /></td>
-              <td><Link to={`/products/${p._id}`}><strong>{p.name}</strong></Link><br /><small className="muted">{p.size} · /{p.slug}</small></td>
-              <td>{p.category}</td>
-              <td>{money(p.price)}{p.oldPrice ? <><br /><small className="muted"><s>{money(p.oldPrice)}</s></small></> : null}</td>
-              <td className={p.stock === 0 ? "danger" : p.stock <= 5 ? "warn" : ""}>{p.stock}</td>
-              <td><label className="switch"><input type="checkbox" checked={p.isActive} onChange={() => toggle(p)} /><span /></label></td>
-              <td className="right"><Link to={`/products/${p._id}`} className="btn btn--ghost btn--sm">Edit</Link> <button className="btn btn--danger btn--sm" onClick={() => del(p)}>Delete</button></td>
+              <td><Link to={`/products/${p._id}`}><strong>{p.name}</strong></Link><br /><small className="muted">{p.size}</small></td>
+              <td data-l="Category" className="cap">{p.category}</td>
+              <td data-l="Price">{money(p.price)}{p.oldPrice ? <><br /><small className="muted"><s>{money(p.oldPrice)}</s></small></> : null}</td>
+              <td data-l="Stock" className={p.stock <= 5 ? "danger" : ""}>{p.stock === 0 ? "Sold out" : p.stock}</td>
+              <td data-l="Visible"><label className="switch"><input type="checkbox" aria-label={`Show ${p.name} in the shop`} checked={p.isActive} onChange={() => toggle(p)} /><span /></label></td>
+              <td className="acts"><Link to={`/products/${p._id}`} className="btn btn--ghost btn--sm">Edit</Link> <button className="btn btn--danger btn--sm" onClick={() => del(p)}>Delete</button></td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -31,6 +31,8 @@ export function Products() {
     </>
   );
 }
+
+const Icon = ({ d }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 const BLANK = { name: "", slug: "", size: "", category: "single", price: "", oldPrice: "", stock: 0, tag: "", short: "", description: "", detailsText: "", images: [], isActive: true, sortOrder: 0 };
 
@@ -78,7 +80,7 @@ export function ProductForm() {
 
   return (
     <>
-      <PageHead title={id ? "Edit product" : "New product"}><Link to="/products" className="btn btn--ghost">← Back</Link></PageHead>
+      <PageHead title={id ? "Edit product" : "New product"}><Link to="/products" className="btn btn--ghost">All products</Link></PageHead>
       <form onSubmit={save} className="grid2">
         <Card title="Details">
           <label>Name<input value={f.name} onChange={set("name")} required /><E k="name" /></label>
@@ -90,7 +92,7 @@ export function ProductForm() {
           <label>Bullet points <small className="muted">(one per line)</small><textarea rows="4" value={f.detailsText} onChange={set("detailsText")} /></label>
         </Card>
         <div>
-          <Card title="Pricing & stock">
+          <Card title="Price and stock">
             <div className="two"><label>Price (PKR)<input type="number" min="0" value={f.price} onChange={set("price")} required /><E k="price" /></label>
               <label>Old price <small className="muted">(strike-through)</small><input type="number" min="0" value={f.oldPrice} onChange={set("oldPrice")} /></label></div>
             <div className="two"><label>Stock<input type="number" min="0" value={f.stock} onChange={set("stock")} required /></label>
@@ -101,13 +103,13 @@ export function ProductForm() {
           <Card title="Images">
             <div className="imgs">{f.images.map((src, i) => (
               <div key={src + i} className="imgs__item"><img src={imgSrc(src)} alt="" />
-                <div><button type="button" onClick={() => move(i, -1)} title="Move left">←</button><button type="button" onClick={() => move(i, 1)} title="Move right">→</button>
-                  <button type="button" onClick={() => setF((x) => ({ ...x, images: x.images.filter((_, j) => j !== i) }))} title="Remove">✕</button></div>
+                <div><button type="button" onClick={() => move(i, -1)} aria-label="Move left"><Icon d="M15 5l-7 7 7 7" /></button><button type="button" onClick={() => move(i, 1)} aria-label="Move right"><Icon d="M9 5l7 7-7 7" /></button>
+                  <button type="button" onClick={() => setF((x) => ({ ...x, images: x.images.filter((_, j) => j !== i) }))} aria-label="Remove image"><Icon d="M6 6l12 12M18 6L6 18" /></button></div>
                 {i === 0 && <span className="imgs__main">Main</span>}</div>
             ))}</div>
             <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={upload} hidden />
             <button type="button" className="btn btn--ghost" onClick={() => file.current.click()} disabled={uploading}>{uploading ? "Uploading…" : "Upload images"}</button>
-            <small className="muted"> JPG, PNG or WebP, up to 4 MB each. The first image is the main one.</small>
+            <small className="muted hint">JPG, PNG or WebP, up to 4 MB each. The first image is the main one.</small>
           </Card>
           <Err>{msg}</Err>
           <button className="btn" disabled={busy}>{busy ? "Saving…" : "Save product"}</button>

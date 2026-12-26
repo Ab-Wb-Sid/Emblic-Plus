@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 
-export const Status = ({ s }) => <span className={`status status--${s}`}>{s}</span>;
+/** Pill with a marker that fills up as the order moves along, so state never relies on colour alone. `label` overrides the text. */
+export const Status = ({ s, label }) => <span className={`status status--${s}`}><i aria-hidden="true" />{label || s}</span>;
 
 export function PageHead({ title, children }) {
   return <div className="pagehead"><h1>{title}</h1><div className="pagehead__actions">{children}</div></div>;
 }
 
 export function Card({ title, children, className = "" }) {
-  return <section className={`card ${className}`}>{title && <h3>{title}</h3>}{children}</section>;
+  return <section className={`card ${className}`}>{title && <h2>{title}</h2>}{children}</section>;
 }
 
 /** tiny data-loading hook: { data, error, loading, reload } */
@@ -29,9 +30,9 @@ export function Pager({ page, pages, onPage }) {
   if (pages <= 1) return null;
   return (
     <div className="pager">
-      <button disabled={page <= 1} onClick={() => onPage(page - 1)}>← Prev</button>
+      <button disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
       <span>Page {page} of {pages}</span>
-      <button disabled={page >= pages} onClick={() => onPage(page + 1)}>Next →</button>
+      <button disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</button>
     </div>
   );
 }

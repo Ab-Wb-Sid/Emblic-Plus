@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { NAV } from "./Header.jsx";
+import Icon from "./Icon.jsx";
 import Newsletter from "./Newsletter.jsx";
 import { SOCIAL } from "../data/social.js";
 import { useShop } from "../context/ShopContext.jsx";
@@ -41,7 +42,7 @@ export default function Footer() {
         </nav>
         <nav className="footer__col footer__col--follow" aria-label="Follow">
           <h3>Follow</h3>
-          {SOCIAL.map(([label, url]) => <a key={label} href={url} {...(url === "#" ? { onClick: (e) => e.preventDefault() } : { target: "_blank", rel: "noreferrer" })}>{label}</a>)}
+          {SOCIAL.map(([label, url, icon]) => <a key={label} className="footer__social" href={url} {...(url === "#" ? { onClick: (e) => e.preventDefault() } : { target: "_blank", rel: "noreferrer" })}><Icon name={icon} size={20} />{label}</a>)}
         </nav>
         <nav className="footer__col footer__col--account" aria-label="Account">
           <h3>Account</h3>

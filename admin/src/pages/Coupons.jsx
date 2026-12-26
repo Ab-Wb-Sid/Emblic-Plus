@@ -26,16 +26,16 @@ export default function Coupons() {
       <div className="grid2">
         <Card title="Existing codes">
           <Err>{error}</Err>
-          <div className="tablewrap"><table>
+          <div className="tablewrap"><table className="rows">
             <thead><tr><th>Code</th><th>Discount</th><th>Used</th><th>Expires</th><th>Active</th><th></th></tr></thead>
             <tbody>{data?.coupons.map((c) => (
               <tr key={c._id}>
-                <td><strong>{c.code}</strong>{c.minSubtotal > 0 && <><br /><small className="muted">min {money(c.minSubtotal)}</small></>}</td>
-                <td>{c.type === "percent" ? `${c.value}%` : money(c.value)}</td>
-                <td>{c.usedCount}{c.usageLimit > 0 ? ` / ${c.usageLimit}` : ""}</td>
-                <td>{c.expiresAt ? fmtDay(c.expiresAt) : "—"}</td>
-                <td><label className="switch"><input type="checkbox" checked={c.isActive} onChange={() => patch(c, { isActive: !c.isActive })} /><span /></label></td>
-                <td className="right"><button className="btn btn--danger btn--sm" onClick={() => del(c)}>Delete</button></td>
+                <td><strong>{c.code}</strong>{c.minSubtotal > 0 && <><br /><small className="muted">Minimum {money(c.minSubtotal)}</small></>}</td>
+                <td data-l="Discount">{c.type === "percent" ? `${c.value}%` : money(c.value)}</td>
+                <td data-l="Used">{c.usedCount}{c.usageLimit > 0 ? ` / ${c.usageLimit}` : ""}</td>
+                <td data-l="Expires">{c.expiresAt ? fmtDay(c.expiresAt) : "Never"}</td>
+                <td data-l="Active"><label className="switch"><input type="checkbox" aria-label={`${c.code} active`} checked={c.isActive} onChange={() => patch(c, { isActive: !c.isActive })} /><span /></label></td>
+                <td className="acts"><button className="btn btn--danger btn--sm" onClick={() => del(c)}>Delete</button></td>
               </tr>
             ))}</tbody>
           </table></div>

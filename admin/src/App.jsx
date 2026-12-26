@@ -1,4 +1,5 @@
-import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth.jsx";
 import Login from "./pages/Login.jsx";
 import Overview from "./pages/Overview.jsx";
@@ -9,25 +10,30 @@ import Reviews from "./pages/Reviews.jsx";
 import Customers from "./pages/Customers.jsx";
 import Settings from "./pages/Settings.jsx";
 
-const LINKS = [
-  ["/", "fa-chart-line", "Overview"], ["/orders", "fa-box", "Orders"], ["/products", "fa-bottle-droplet", "Products"],
-  ["/coupons", "fa-ticket", "Coupons"], ["/reviews", "fa-star", "Reviews"], ["/customers", "fa-users", "Customers"], ["/settings", "fa-gear", "Settings"]
-];
+const LINKS = [["/", "Overview"], ["/orders", "Orders"], ["/products", "Products"], ["/coupons", "Coupons"], ["/reviews", "Reviews"], ["/customers", "Customers"], ["/settings", "Settings"]];
 
 function Shell() {
   const { user, ready, logout } = useAuth();
+  const { pathname } = useLocation();
+  const nav = useRef(null);
+  // on phones the menu is a sideways strip: keep the current page's pill in view, and start each page at its top
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const strip = nav.current;
+    const pill = strip?.querySelector(".active");
+    if (pill) strip.scrollLeft = pill.offsetLeft - (strip.clientWidth - pill.offsetWidth) / 2;
+  }, [pathname, ready, user]);
+
   if (!ready) return <div className="boot">Loading…</div>;
   if (!user) return <Navigate to="/login" replace />;
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand"><span>Emblic</span><em>plus</em><small>Admin</small></div>
-        <nav>{LINKS.map(([to, icon, label]) => (
-          <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "active" : "")}><i className={`fa-solid ${icon}`} />{label}</NavLink>
-        ))}</nav>
+        <Link to="/" className="brand">Emblic Plus<small>Admin</small></Link>
+        <nav ref={nav} aria-label="Main">{LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "active" : "")}>{label}</NavLink>)}</nav>
         <div className="sidebar__foot">
           <span>{user.name}</span>
-          <button onClick={logout}><i className="fa-solid fa-right-from-bracket" /> Log out</button>
+          <button onClick={logout}>Log out</button>
         </div>
       </aside>
       <main className="content"><Outlet /></main>

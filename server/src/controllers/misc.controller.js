@@ -1,6 +1,7 @@
 import Settings from "../models/Settings.js";
 import Subscriber from "../models/Subscriber.js";
 import { sendWelcomeCodeEmail, WELCOME_CODE } from "../services/newsletterEmails.js";
+import { addToNewsletterList } from "../services/brevoContacts.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 export const publicSettings = asyncHandler(async (_req, res) => {
@@ -8,9 +9,22 @@ export const publicSettings = asyncHandler(async (_req, res) => {
   res.json({ currency: "PKR", shippingFee: s.shippingFee, freeShippingAt: s.freeShippingAt, whatsapp: s.whatsapp, contactEmail: s.contactEmail });
 });
 
+// Not awaited by the request: Brevo being slow or down must not affect sign-up. A later sign-up retries.
+async function syncToBrevo(email) {
+  try {
+    if (await Subscriber.exists({ email, brevoSyncedAt: null })) {
+      if (await addToNewsletterList(email)) await Subscriber.updateOne({ email }, { brevoSyncedAt: new Date() });
+    }
+  } catch (err) {
+    console.error(`[brevo] sync failed: ${err.message}`);
+  }
+}
+
 export const subscribe = asyncHandler(async (req, res) => {
   const { email } = req.body;
   await Subscriber.updateOne({ email }, { $setOnInsert: { email } }, { upsert: true });
+
+  syncToBrevo(email);
 
   // Claim first, so two quick requests (or repeat sign-ups) never send the same address two emails.
   const claim = await Subscriber.updateOne({ email, codeSentAt: null }, { codeSentAt: new Date() });

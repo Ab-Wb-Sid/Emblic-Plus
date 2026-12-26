@@ -25,6 +25,11 @@ export const env = {
     pass: process.env.SMTP_PASS || "",
     from: process.env.MAIL_FROM || "Emblic Plus <no-reply@emblicplus.com>"
   },
+  // optional: newsletter sign-ups are copied to this Brevo list
+  brevo: {
+    apiKey: process.env.BREVO_API_KEY || "",
+    listId: Number(process.env.BREVO_LIST_ID) || 0
+  },
   shopUrl: (process.env.SHOP_URL || "http://localhost:5173").replace(/\/+$/, ""),
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,

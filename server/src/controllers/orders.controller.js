@@ -5,7 +5,7 @@ import Counter from "../models/Counter.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, conflict, notFound } from "../utils/ApiError.js";
 import { buildQuote } from "../services/quote.js";
-import { FIRST_ORDER_CODES, hasEarlierOrder } from "../services/firstOrder.js";
+import { FIRST_ORDER_CODES, hasEarlierOrder, oneAtATime } from "../services/firstOrder.js";
 import { toOrderDTO } from "../utils/dto.js";
 import { sendOrderPlacedEmail } from "../services/orderEmails.js";
 
@@ -44,7 +44,7 @@ export const createOrder = asyncHandler(async (req, res) => {
 
     // 3. Create the order (price captured per line, so later price edits never change old orders).
     const seq = await Counter.next("order");
-    const order = await Order.create({
+    const data = {
       orderNumber: `EP-${String(seq).padStart(6, "0")}`,
       user: req.user?._id || null,
       items: q.lines.map(({ product, slug, name, size, image, price, qty }) => ({ product, slug, name, size, image, price, qty })),
@@ -57,14 +57,18 @@ export const createOrder = asyncHandler(async (req, res) => {
       shippingFee: q.shipping,
       total: q.total,
       statusHistory: [{ status: "pending", note: "Order placed" }]
-    });
+    };
 
-    // Two checkouts sent at the same moment both pass the check above; only the earlier one keeps the discount.
-    if (FIRST_ORDER_CODES.includes(q.couponCode) && (await hasEarlierOrder(who, order._id))) {
-      await order.deleteOne();
-      const message = `${q.couponCode} is only for your first order.`;
-      throw badRequest(message, { couponCode: message });
-    }
+    // A first-order code is checked again and the order saved as one step, so two checkouts can't both use it.
+    const order = !FIRST_ORDER_CODES.includes(q.couponCode)
+      ? await Order.create(data)
+      : await oneAtATime(async () => {
+          if (await hasEarlierOrder(who)) {
+            const message = `${q.couponCode} is only for your first order.`;
+            throw badRequest(message, { couponCode: message });
+          }
+          return Order.create(data);
+        });
 
     const bank = paymentMethod === "bank" ? q.settings.bank : null;
     res.status(201).json({ order: toOrderDTO(order), bank });

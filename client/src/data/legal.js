@@ -29,7 +29,6 @@ export function getLegal(doc, ctx) {
     /* ===================== PRIVACY ===================== */
     privacy: {
       title: "Privacy Policy",
-      icon: "fa-user-shield",
       subtitle: "What we collect, why we collect it, and the choices you have.",
       intro: `${B} respects your privacy. This policy explains what personal information we collect when you browse or shop on this website, how we use it, who we share it with, and how you can contact us about it. It applies to this website only.`,
       sections: [
@@ -125,7 +124,6 @@ export function getLegal(doc, ctx) {
     /* ===================== TERMS ===================== */
     terms: {
       title: "Terms & Conditions",
-      icon: "fa-file-contract",
       subtitle: "The rules for using this website and buying from us.",
       intro: `Welcome to ${B}. By browsing this website or placing an order, you agree to these terms, our [Privacy Policy](/privacy) and our [Returns & Refunds Policy](/returns). If you do not agree, please do not use the site.`,
       sections: [
@@ -218,13 +216,12 @@ export function getLegal(doc, ctx) {
     /* ===================== RETURNS ===================== */
     returns: {
       title: "Returns & Refunds",
-      icon: "fa-rotate-left",
       subtitle: "Simple, fair rules if something is wrong with your order.",
       intro: `We want you to be happy with every bottle. Because hair oil is a personal-care product, we handle returns a little differently for hygiene and safety reasons. Here is exactly what we cover.`,
       glance: [
-        { icon: "fa-box-open", title: `${POLICY.reportDays} days`, text: "to report a damaged, defective or wrong item" },
-        { icon: "fa-certificate", title: `${POLICY.sealedReturnDays} days`, text: "to return an unopened, sealed product" },
-        { icon: "fa-money-bill-transfer", title: POLICY.refundDays, text: "to refund once we receive and check the return" },
+        { title: `${POLICY.reportDays} days`, text: "to report a damaged, defective or wrong item" },
+        { title: `${POLICY.sealedReturnDays} days`, text: "to return an unopened, sealed product" },
+        { title: POLICY.refundDays, text: "to refund once we receive and check the return" },
       ],
       sections: [
         {

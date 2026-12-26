@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Field from "../components/Field.jsx";
+import { AuthSplit } from "./Auth.jsx";
 import { api } from "../api.js";
 import { useSeo } from "../utils.js";
 
@@ -20,19 +21,18 @@ export function ForgotPassword() {
   };
 
   return (
-    <section className="cart-page"><div className="container narrow">
-      <form className="panel stack" onSubmit={submit} noValidate>
-        <h1 className="section-title">Forgot your password?</h1>
-        {done ? <p className="form-ok">{done} Check your spam folder too.</p> : (
+    <AuthSplit title="Forgot your password?">
+      <form className="stack" onSubmit={submit} noValidate>
+        {done ? <p className="lead" role="status">{done} Check your spam folder too.</p> : (
           <>
             <Field label="Email"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></Field>
-            {error && <p className="form-error">{error}</p>}
-            <button className="btn" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <button className="btn btn--block" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
           </>
         )}
-        <p className="muted small center"><Link to="/login" className="link-arrow">Back to log in</Link></p>
+        <p className="auth__links"><Link to="/login" className="link">Back to log in</Link></p>
       </form>
-    </div></section>
+    </AuthSplit>
   );
 }
 
@@ -60,16 +60,15 @@ export function ResetPassword() {
   };
 
   return (
-    <section className="cart-page"><div className="container narrow">
-      <form className="panel stack" onSubmit={submit} noValidate>
-        <h1 className="section-title">Choose a new password</h1>
+    <AuthSplit title="Choose a new password">
+      <form className="stack" onSubmit={submit} noValidate>
         <Field label="New password (8+ characters)"><input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" required /></Field>
         <Field label="Confirm new password"><input type="password" value={form.confirm} onChange={set("confirm")} autoComplete="new-password" required /></Field>
-        {error && <p className="form-error">{error}</p>}
-        <button className="btn" disabled={busy || !token}>{busy ? "Saving…" : "Save password"}</button>
-        {!token && <p className="form-error">This link is incomplete.</p>}
-        <p className="muted small center"><Link to="/forgot-password" className="link-arrow">Send me a new link</Link></p>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="btn btn--block" disabled={busy || !token}>{busy ? "Saving…" : "Save password"}</button>
+        {!token && <p className="form-error" role="alert">This link is incomplete.</p>}
+        <p className="auth__links"><Link to="/forgot-password" className="link">Send me a new link</Link></p>
       </form>
-    </div></section>
+    </AuthSplit>
   );
 }

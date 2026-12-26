@@ -21,12 +21,12 @@ export function Orders() {
       <Card>
         <div className="filters">
           <form onSubmit={(e) => { e.preventDefault(); setParam("q", q.trim()); }}>
-            <input placeholder="Search order no, name, phone, city…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input type="search" aria-label="Search orders" placeholder="Order number, name, phone" value={q} onChange={(e) => setQ(e.target.value)} />
           </form>
-          <select value={p.status || ""} onChange={(e) => setParam("status", e.target.value)}>
+          <select aria-label="Order status" value={p.status || ""} onChange={(e) => setParam("status", e.target.value)}>
             <option value="">All statuses</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}
           </select>
-          <select value={p.payment || ""} onChange={(e) => setParam("payment", e.target.value)}>
+          <select aria-label="Payment" value={p.payment || ""} onChange={(e) => setParam("payment", e.target.value)}>
             <option value="">Any payment</option><option value="pending">Unpaid</option><option value="paid">Paid</option>
           </select>
           <label className="inline">From<input type="date" value={p.from || ""} onChange={(e) => setParam("from", e.target.value)} /></label>
@@ -34,18 +34,18 @@ export function Orders() {
         </div>
         <Err>{error}</Err>
         <div className="tablewrap">
-          <table>
+          <table className="rows">
             <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>City</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
             <tbody>
               {data?.orders.map((o) => (
                 <tr key={o.id}>
                   <td><Link to={`/orders/${o.id}`}><strong>{o.orderNumber}</strong></Link></td>
-                  <td>{fmtDay(o.createdAt)}</td>
-                  <td>{o.customer.firstName} {o.customer.lastName}<br /><small className="muted">{o.customer.phone}</small></td>
-                  <td>{o.shipping.city}</td>
-                  <td>{money(o.total)}</td>
-                  <td>{o.paymentMethod === "cod" ? "COD" : "Transfer"} · {o.paymentStatus === "paid" ? "Paid" : "Unpaid"}</td>
-                  <td><Status s={o.status} /></td>
+                  <td data-l="Date">{fmtDay(o.createdAt)}</td>
+                  <td data-l="Customer">{o.customer.firstName} {o.customer.lastName}<br /><small className="muted">{o.customer.phone}</small></td>
+                  <td data-l="City">{o.shipping.city}</td>
+                  <td data-l="Total">{money(o.total)}</td>
+                  <td data-l="Payment">{o.paymentMethod === "cod" ? "COD" : "Transfer"}, {o.paymentStatus === "paid" ? "paid" : "unpaid"}</td>
+                  <td data-l="Status"><Status s={o.status} /></td>
                 </tr>
               ))}
               {!loading && data?.orders.length === 0 && <tr><td colSpan="7" className="muted center">No orders match.</td></tr>}
@@ -74,23 +74,24 @@ export function OrderDetail() {
   if (error) return <Err>{error}</Err>;
   if (!o) return <p className="muted">Loading…</p>;
   const cancelled = o.status === "cancelled";
+  const next = STATUSES[STATUSES.indexOf(o.status) + 1]; // the usual next step gets the solid button
 
   return (
     <>
       <PageHead title={`Order ${o.orderNumber}`}>
-        <button className="btn btn--ghost" onClick={() => window.print()}><i className="fa-solid fa-print" /> Print invoice</button>
-        <Link to="/orders" className="btn btn--ghost">← All orders</Link>
+        <button className="btn btn--ghost" onClick={() => window.print()}>Print invoice</button>
+        <Link to="/orders" className="btn btn--ghost">All orders</Link>
       </PageHead>
 
       <div className="grid2 no-print">
         <Card title="Update status">
-          <p>Current: <Status s={o.status} /> · Payment: <strong>{o.paymentStatus}</strong></p>
+          <p className="now"><Status s={o.status} /><span className="muted">Payment {o.paymentStatus}</span></p>
           {cancelled ? <p className="muted">Cancelled orders can't be changed. Stock was returned.</p> : (
             <>
-              <input placeholder="Optional note (e.g. courier tracking no.)" value={note} onChange={(e) => setNote(e.target.value)} />
+              <input aria-label="Note" placeholder="Optional note, e.g. courier tracking number" value={note} onChange={(e) => setNote(e.target.value)} />
               <div className="btnrow">
                 {STATUSES.filter((s) => s !== o.status).map((s) => (
-                  <button key={s} className={`btn ${s === "cancelled" ? "btn--danger" : ""}`}
+                  <button key={s} className={`btn ${s === "cancelled" ? "btn--danger" : s === next ? "" : "btn--ghost"}`}
                     onClick={() => (s !== "cancelled" || window.confirm("Cancel this order and return stock?")) && update({ status: s })}>Mark {s}</button>
                 ))}
               </div>
@@ -102,18 +103,18 @@ export function OrderDetail() {
           <Err>{msg}</Err>
         </Card>
         <Card title="History">
-          <ol className="history">{o.statusHistory.map((h, i) => <li key={i}><Status s={h.status} /> <small className="muted">{fmt(h.at)}{h.note ? ` — ${h.note}` : ""}</small></li>)}</ol>
+          <ol className="history">{o.statusHistory.map((h, i) => <li key={i}><Status s={h.status} /> <small className="muted">{fmt(h.at)}{h.note ? `, ${h.note}` : ""}</small></li>)}</ol>
         </Card>
       </div>
 
       <Card className="invoice">
         <div className="invoice__head">
-          <div><div className="brand brand--inv"><span>Emblic</span><em>plus</em></div><small>Invoice / packing slip</small></div>
+          <div><div className="brand--inv">Emblic Plus</div><small>Invoice / packing slip</small></div>
           <div className="right"><strong>{o.orderNumber}</strong><br /><small>{fmt(o.createdAt)}</small></div>
         </div>
         <div className="invoice__cols">
-          <div><h4>Ship to</h4><p>{o.customer.firstName} {o.customer.lastName}<br />{o.shipping.address}<br />{o.shipping.city} {o.shipping.postal}<br />{o.customer.phone}{o.customer.email && <><br />{o.customer.email}</>}</p>{o.shipping.notes && <p><em>Note: {o.shipping.notes}</em></p>}</div>
-          <div><h4>Payment</h4><p>{o.paymentMethod === "cod" ? "Cash on delivery" : "Bank / wallet transfer"}<br />Status: {o.paymentStatus}</p></div>
+          <div><h3>Ship to</h3><p>{o.customer.firstName} {o.customer.lastName}<br />{o.shipping.address}<br />{o.shipping.city} {o.shipping.postal}<br />{o.customer.phone}{o.customer.email && <><br />{o.customer.email}</>}</p>{o.shipping.notes && <p><em>Note: {o.shipping.notes}</em></p>}</div>
+          <div><h3>Payment</h3><p>{o.paymentMethod === "cod" ? "Cash on delivery" : "Bank / wallet transfer"}<br />Status: {o.paymentStatus}</p></div>
         </div>
         <table>
           <thead><tr><th></th><th>Item</th><th>Price</th><th>Qty</th><th className="right">Total</th></tr></thead>

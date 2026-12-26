@@ -1,0 +1,143 @@
+/* ---------- Ingredients page ---------- */
+.ing-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ing-head h1:focus { outline: none; }
+
+/* evidence marker */
+.ing-ev { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; white-space: nowrap; }
+.ing-ev svg { flex: none; }
+
+/* filters */
+.ing-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 40px; padding: 0 var(--gutter) 56px; }
+.ing-filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.ing-filter { display: inline-flex; align-items: center; min-height: 50px; padding: 0 22px; border: 1px solid var(--green); border-radius: 99px; font-size: 17px; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; transition: background .25s var(--ease); }
+.ing-filter .ing-ev { font-size: inherit; }
+.ing-filter:hover { background: var(--sage); }
+.ing-filter[aria-pressed="true"] { background: var(--lime); }
+.ing-tools__hint { width: 460px; font-size: 17px; color: var(--ink-soft); }
+
+/* A fold closes to nothing when the filter hides it. clip, not hidden: sticky must keep working inside. */
+.ing-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .55s var(--ease), opacity .35s ease, visibility 0s, background .45s ease; }
+.ing-fold__in { min-height: 0; min-width: 0; }
+.ing-fold.is-off { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .55s var(--ease), opacity .25s ease, visibility 0s .55s, background .45s ease; }
+.ing-fold.is-off > .ing-fold__in, .ing-fold:not(.ing-group) > .ing-fold__in { overflow: clip; }
+
+/* groups */
+.ing-group { background: var(--mist); }
+.ing-group--sage { background: var(--sage); --ink-soft: #2f5140; }
+.ing-group__grid { display: grid; grid-template-columns: minmax(0, 360fr) minmax(0, 936fr); gap: 64px; padding: 72px var(--gutter); }
+.ing-group__side { position: sticky; top: calc(var(--header-h) + 20px); align-self: start; }
+.ing-group__title { font-size: clamp(38px, 3.6vw, 66px); font-weight: 500; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
+.ing-group__photo { width: 100%; aspect-ratio: 360 / 340; margin-top: 24px; object-fit: cover; }
+.ing-group__photo--wide { aspect-ratio: 360 / 250; }
+.ing-group__list { min-width: 0; }
+.ing-rule { display: block; height: 1px; background: rgb(12 59 39 / .42); transform-origin: left; }
+
+/* rows */
+.ing-row { position: relative; display: grid; grid-template-columns: minmax(0, 319fr) minmax(0, 421fr) 180px 16px; align-items: center; width: 100%; min-height: 88px; padding: 14px 0; text-align: left; transition: background .3s var(--ease); }
+.ing-row > * { grid-row: 1 / 3; }
+.ing-row__name { grid-area: 1 / 1; align-self: end; padding-right: 16px; }
+.ing-row__latin { grid-area: 2 / 1; align-self: start; padding: 3px 16px 0 0; font-size: 15px; color: var(--ink-soft); }
+.ing-row__name, .ing-row__latin { transition: translate .4s var(--ease), color .3s; }
+.ing-row__line { grid-column: 2; padding-right: 12px; font-size: 18px; line-height: 1.4; }
+.ing-row__ev { grid-column: 3; }
+.ing-row__plus { grid-column: 4; transition: translate .4s var(--ease), rotate .4s var(--ease); }
+.ing-row:focus-visible { outline-offset: -2px; }
+.ing-row:focus-visible, .ing-row:active { background: var(--lime); }
+.ing-row:focus-visible .ing-row__latin, .ing-row:active .ing-row__latin { color: var(--green); }
+.ing-row:focus-visible :is(.ing-row__name, .ing-row__latin) { translate: 14px; }
+.ing-row:focus-visible .ing-row__plus { translate: -14px; }
+@media (hover: hover) {
+  .ing-row:hover { background: var(--lime); }
+  .ing-row:hover .ing-row__latin { color: var(--green); }
+  .ing-row:hover :is(.ing-row__name, .ing-row__latin) { translate: 14px; }
+  .ing-row:hover .ing-row__plus { translate: -14px; rotate: 90deg; }
+}
+
+/* closing bands */
+.ing-secret { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 80px; align-items: end; padding: 72px var(--gutter); background: var(--lime); }
+.ing-secret h2 { text-wrap: wrap; }
+.ing-secret .lead { max-width: 500px; }
+.ing-note { display: flex; align-items: center; justify-content: space-between; gap: 28px 60px; padding: 62px var(--gutter); background: var(--white); }
+.ing-note p { max-width: 770px; font-size: 18px; line-height: 1.5; }
+.ing-note .btn { flex: none; min-height: 66px; }
+
+@media (max-width: 1180px) {
+  .ing-group__grid { grid-template-columns: minmax(0, 260fr) minmax(0, 560fr); gap: 40px; }
+  .ing-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; padding: 18px 0; }
+  .ing-row > * { grid-row: auto; }
+  .ing-row__name { grid-area: 1 / 1; }
+  .ing-row__ev { grid-area: 1 / 2; align-self: center; font-size: 15px; }
+  .ing-row__latin { grid-area: 2 / 1; }
+  .ing-row__plus { grid-area: 2 / 2; justify-self: end; }
+  .ing-row__line { grid-area: 3 / 1 / auto / -1; padding: 5px 0 0; font-size: 17px; }
+  .ing-row__line, .ing-row__ev { transition: translate .4s var(--ease); }
+  .ing-row:focus-visible .ing-row__line { translate: 14px; }
+  .ing-row:focus-visible .ing-row__ev { translate: -14px; }
+  .ing-secret { gap: 20px 40px; }
+}
+@media (max-width: 1180px) and (hover: hover) {
+  .ing-row__line { padding-right: 28px; }
+  .ing-row:hover .ing-row__line { translate: 14px; }
+  .ing-row:hover .ing-row__ev { translate: -14px; }
+}
+@media (max-width: 960px) { .ing-tools__hint { width: auto; } }
+@media (max-width: 760px) {
+  .ing-tools { padding-bottom: 14px; }
+  .ing-filters { gap: 8px; }
+  .ing-filter { min-height: 45px; padding: 0 16px; font-size: 16px; }
+  .ing-filter .ing-ev { gap: 8px; }
+  .ing-tools__hint { font-size: 16px; }
+  .ing-group__grid { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 44px; }
+  .ing-group__side { position: static; }
+  .ing-group__title { font-size: 41px; }
+  .ing-group__photo, .ing-group__photo--wide { aspect-ratio: 358 / 220; margin-top: 18px; }
+  .ing-row__ev { font-size: 15px; gap: 8px; }
+  .ing-secret { grid-template-columns: 1fr; gap: 16px; padding-block: 48px; }
+  .ing-secret h2 { text-wrap: balance; }
+  .ing-note { flex-direction: column; align-items: stretch; padding-block: 44px 40px; }
+  .ing-note p { font-size: 16px; }
+  .ing-note .btn { min-height: 58px; }
+}
+
+/* ---------- Detail panel ---------- */
+.ipanel { position: fixed; inset: 0; z-index: 80; visibility: hidden; transition: visibility 0s .5s; }
+.ipanel.is-open { visibility: visible; transition: none; }
+.ipanel__scrim { position: absolute; inset: 0; background: rgb(12 59 39 / .55); opacity: 0; transition: opacity .4s ease; }
+.ipanel.is-open .ipanel__scrim { opacity: 1; }
+.ipanel__panel { position: absolute; inset: 0 0 0 auto; display: flex; flex-direction: column; width: min(600px, 100%); overflow-y: auto; overscroll-behavior: contain; background: var(--white); transform: translateX(100%); transition: transform .5s var(--ease); }
+.ipanel.is-open .ipanel__panel { transform: none; }
+.ipanel__bar { position: sticky; top: 0; z-index: 1; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 12px 40px; background: var(--white); color: var(--ink-soft); font-size: 16px; font-variant-numeric: tabular-nums; }
+.ipanel__close { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 22px; border: 1px solid var(--green); border-radius: 99px; color: var(--green); font-size: 17px; font-weight: 500; letter-spacing: -.01em; transition: background .25s var(--ease); }
+.ipanel__close:hover { background: var(--lime); }
+.ipanel__body { flex: 1 0 auto; padding: 20px 40px 56px; font-size: 17px; line-height: 1.5; animation: ipanel-in .35s ease both; }
+@keyframes ipanel-in { from { opacity: 0; } }
+.ipanel__name { font-size: clamp(38px, 3.6vw, 56px); font-weight: 500; line-height: 1; letter-spacing: -.05em; text-wrap: balance; }
+.ipanel__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; margin: 14px 0 24px; }
+.ipanel__latin, .ipanel__hint { color: var(--ink-soft); }
+.ipanel__photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--sage); }
+.ipanel__tag { margin-top: 24px; font-size: 24px; line-height: 1.25; letter-spacing: -.025em; font-weight: 500; text-wrap: pretty; }
+.ipanel__h { margin: 40px 0 12px; font-size: 24px; font-weight: 500; line-height: 1.15; letter-spacing: -.03em; }
+.ipanel__list li { border-top: 1px solid var(--line); }
+.ipanel__list li:last-child { border-bottom: 1px solid var(--line); }
+.ipanel__list:not(.ipanel__list--links) li { padding: 12px 0; }
+.ipanel__list--links { margin-top: 14px; }
+.ipanel__list--links a { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 48px; padding: 13px 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; overflow-wrap: anywhere; transition: background .25s var(--ease), padding .4s var(--ease); }
+.ipanel__list--links a:hover { background: var(--lime); padding-inline: 12px; }
+.ipanel__list--links a:focus-visible { outline-offset: -2px; }
+.ipanel__hint { margin-top: -6px; font-size: 16px; }
+.ipanel__note { margin-top: 32px; padding: 22px 24px 24px; background: var(--lime); }
+.ipanel__note h3 { margin-bottom: 6px; font-size: inherit; font-weight: 600; }
+.ipanel__nav { position: sticky; bottom: 0; flex: none; display: grid; grid-template-columns: 1fr 1fr; background: var(--green); color: #fff; }
+.ipanel__nav button { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 68px; padding: 10px 40px; font-weight: 500; line-height: 1.15; letter-spacing: -.01em; text-align: left; transition: background .25s var(--ease), color .25s var(--ease); }
+.ipanel__nav button + button { justify-content: flex-end; text-align: right; border-left: 1px solid rgb(255 255 255 / .22); }
+.ipanel__nav button:hover { background: var(--lime); color: var(--green); }
+.ipanel__nav button:focus-visible { outline-offset: -4px; }
+@media (max-width: 760px) {
+  .ipanel__bar { padding: 10px 16px; }
+  .ipanel__close { min-height: 44px; }
+  .ipanel__body { padding: 12px 16px 40px; font-size: 16px; }
+  .ipanel__tag, .ipanel__h { font-size: 22px; }
+  .ipanel__note { padding: 18px 16px 20px; }
+  .ipanel__nav button { min-height: 60px; padding: 8px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .ipanel, .ing-fold.is-off { transition-delay: 0s; } }

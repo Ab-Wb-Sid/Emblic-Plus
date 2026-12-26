@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import CartLine, { ShipBar, SummaryRows } from "../components/CartLine.jsx";
 import { useShop } from "../context/ShopContext.jsx";
 import { useSeo } from "../utils.js";
+import { useTitleReveal } from "../lib/motion.js";
 import { whatsappOrderUrl } from "../whatsapp.js";
 
 export function CouponForm({ id }) {
@@ -12,46 +13,45 @@ export function CouponForm({ id }) {
   const submit = async (e) => { e.preventDefault(); setMsg(await applyCoupon(code).then((r) => ({ ok: r.ok, text: r.message }))); };
   return (
     <form className="coupon" onSubmit={submit} id={id}>
-      <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Discount code" />
-      <button className="btn btn-sm btn-outline">Apply</button>
-      <p className={`coupon__msg ${msg.text ? (msg.ok ? "ok" : "err") : ""}`}>{msg.text}</p>
+      <input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Discount code" aria-label="Discount code" autoComplete="off" />
+      <button className="btn btn--line">Apply</button>
+      <p className={msg.ok ? "form-ok" : "form-error"} role="status">{msg.text}</p>
     </form>
   );
 }
 
 export default function Cart() {
-  useSeo("Cart", undefined, { noindex: true });
+  useSeo("Bag", undefined, { noindex: true });
   const { quote, quoteReady, count, settings } = useShop();
+  const title = useRef(null);
+  useTitleReveal(title);
   return (
     <>
-      <section className="page-hero page-hero--sm"><div className="container"><p className="eyebrow">Your bag</p><h1 className="section-title">Shopping Cart</h1></div></section>
-      <section className="cart-page">
-        <div className="container">
-          {count === 0 ? (
-            <div className="empty empty--page"><i className="fa-solid fa-bag-shopping" /><h3>Your cart is empty</h3><p className="muted">Nature's goodness is one click away.</p><Link to="/shop" className="btn">Shop now <i className="fa-solid fa-arrow-right" /></Link></div>
-          ) : !quoteReady ? <p className="muted center">Loading your cart…</p> : (
-            <div className="cart-grid">
-              <div className="panel">
-                {quote.lines.map((l) => <CartLine key={l.slug} line={l} />)}
-                <Link to="/shop" className="link-muted"><i className="fa-solid fa-arrow-left" /> Continue shopping</Link>
-              </div>
-              <aside className="panel summary">
-                <h3>Order Summary</h3>
-                <div className="ship-bar"><ShipBar subtotal={quote.subtotal} /></div>
-                <CouponForm />
-                <SummaryRows quote={quote} />
-                <Link to="/checkout" className="btn btn-block">Proceed to Checkout <i className="fa-solid fa-arrow-right" /></Link>
-                {settings.whatsapp && (
-                  <a className="btn btn-block btn-wa" href={whatsappOrderUrl(settings.whatsapp, quote)} target="_blank" rel="noopener noreferrer">
-                    <i className="fa-brands fa-whatsapp" /> Order on WhatsApp
-                  </a>
-                )}
-                <p className="muted small center"><i className="fa-solid fa-lock" /> Secure checkout · Cash on delivery available</p>
-              </aside>
-            </div>
-          )}
-        </div>
+      <section className="masthead bag__head">
+        <h1 ref={title} className="display">Your bag</h1>
+        {count === 0 && <p className="lead">Nothing in here yet.</p>}
       </section>
+      {count === 0 ? (
+        <section className="bag__empty"><Link to="/shop" className="btn">Go to the shop</Link></section>
+      ) : !quoteReady ? <p className="bag__empty soft">Loading your bag…</p> : (
+        <section className="bag">
+          <div className="bag__lines">
+            <ul>{quote.lines.map((l) => <CartLine key={l.slug} line={l} />)}</ul>
+            <Link to="/shop" className="link">Continue shopping</Link>
+          </div>
+          <aside className="bag__summary" aria-label="Order summary">
+            <h2 className="h2">Order summary</h2>
+            <ShipBar subtotal={quote.subtotal} />
+            <CouponForm />
+            <SummaryRows quote={quote} />
+            <div className="bag__acts">
+              <Link to="/checkout" className="btn btn--block">Checkout</Link>
+              {settings.whatsapp && <a className="btn btn--line btn--block" href={whatsappOrderUrl(settings.whatsapp, quote)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>}
+            </div>
+            <p className="small soft">You can pay cash on delivery.</p>
+          </aside>
+        </section>
+      )}
     </>
   );
 }

@@ -89,11 +89,12 @@ Both front ends are React SPAs built with Vite and use client-side routing.
 | --- | --- |
 | `pages/` | One component per route: Home, Shop, Product, Cart, Checkout, OrderDone, Track, Account, Auth, Ingredients |
 | `whatsapp.js` | Builds the pre-filled "Order on WhatsApp" message from the server quote. See [decision 0007](./decisions/0007-whatsapp-order-is-a-chat-not-an-order.md). |
-| `components/` | Shared pieces: Header, Footer, CartDrawer, ProductCard, SearchOverlay, IngImage and others |
+| `components/` | Shared pieces: Header, Footer, CartDrawer, ProductCard, Bottles, SearchOverlay, IngredientPanel and others. `pour/` holds the home-page oil animation |
 | `context/` | `ShopContext` (cart state, saved in `localStorage`) and `AuthContext` (current user) |
 | `api.js` | The only place that calls the API |
 | `data/ingredients.js` | Static content for the Ingredients page and home highlights, including evidence labels and source links |
-| `styles/` | `style.css` (base design) and `extra.css` (account, ingredients and newer pages) |
+| `lib/motion.js` | GSAP, ScrollTrigger and Lenis setup, plus shared motion hooks. See [decision 0010](./decisions/0010-storefront-motion-and-design-system.md). |
+| `styles/` | `base.css` (tokens, type, buttons, forms), `shell.css` (header, footer) and one file per area: `home`, `shop`, `ingredients`, `account` |
 
 **Admin (`admin/src/`):** `pages/` for Login, Overview, Orders, Products, Coupons, Reviews, Customers and Settings, plus `auth.jsx`, `api.js` and shared `components/ui.jsx`.
 

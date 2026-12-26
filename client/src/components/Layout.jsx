@@ -1,27 +1,43 @@
-import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import Header from "./Header.jsx";
 import Footer from "./Footer.jsx";
 import CartDrawer from "./CartDrawer.jsx";
 import SearchOverlay from "./SearchOverlay.jsx";
 import { useShop } from "../context/ShopContext.jsx";
+import { ScrollTrigger, scrollTo, useSmoothScroll } from "../lib/motion.js";
 
 function ScrollManager() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const type = useNavigationType();
+  const lastPath = useRef(null);
   useEffect(() => {
+    const newPage = lastPath.current !== pathname;
+    lastPath.current = pathname;
     if (hash) {
-      const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" }), 60);
+      const t = setTimeout(() => { const el = document.getElementById(hash.slice(1)); if (el) scrollTo(el); else if (newPage && type !== "POP") scrollTo(0, { immediate: true }); }, 80);
       return () => clearTimeout(t);
     }
-    window.scrollTo(0, 0);
-  }, [pathname, hash]);
+    if (type !== "POP") scrollTo(0, { immediate: true }); // back / forward keep the browser's own position
+  }, [pathname, hash, key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Data and images change page height after load; keep scroll triggers accurate.
+  useEffect(() => {
+    let t;
+    const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => ScrollTrigger.refresh(), 200); });
+    ro.observe(document.getElementById("page"));
+    return () => { clearTimeout(t); ro.disconnect(); };
+  }, []);
   return null;
 }
 
 export default function Layout() {
-  const { toast, openDrawer, closeDrawer, closeSearch, settings } = useShop();
+  const { toast, drawerOpen, openDrawer, closeDrawer, closeSearch } = useShop();
   const { pathname } = useLocation();
-  const hideWaOnSmall = pathname === "/cart" || pathname === "/checkout"; // it would sit on top of Apply / Place order
+  useSmoothScroll();
+
+  // a link inside the bag or search takes you to its page, not behind the panel
+  useEffect(() => { closeDrawer(); closeSearch(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && (closeDrawer(), closeSearch());
@@ -31,19 +47,15 @@ export default function Layout() {
 
   return (
     <>
+      <a className="skip" href="#page">Skip to content</a>
       <ScrollManager />
       <Header />
-      <main><Outlet /></main>
+      <main id="page" tabIndex={-1}><Outlet /></main>
       <Footer />
       <CartDrawer />
       <SearchOverlay />
-      {settings.whatsapp && (
-        <a className={`wa-float ${hideWaOnSmall ? "wa-float--hide-sm" : ""}`} href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent("Hi Emblic Plus! I have a question about your hair oil.")}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp">
-          <i className="fa-brands fa-whatsapp" />
-        </a>
-      )}
-      <div className={`toast ${toast.show ? "show" : ""}`} role="status">
-        <i className="fa-solid fa-circle-check" /> {toast.msg} <button onClick={openDrawer}>View cart</button>
+      <div className={`toast ${toast.show && !drawerOpen ? "is-on" : ""}`} role="status">
+        <span>{toast.msg}</span><button onClick={openDrawer} tabIndex={toast.show ? 0 : -1}>View bag</button>
       </div>
     </>
   );

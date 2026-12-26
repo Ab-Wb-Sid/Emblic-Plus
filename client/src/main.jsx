@@ -4,9 +4,13 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { ShopProvider } from "./context/ShopContext.jsx";
-import "./styles/style.css";
-import "./styles/extra.css";
-import "./styles/responsive.css";
+import "@fontsource-variable/instrument-sans/wght.css";
+import "./styles/base.css";
+import "./styles/shell.css";
+import "./styles/home.css";
+import "./styles/shop.css";
+import "./styles/ingredients.css";
+import "./styles/account.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

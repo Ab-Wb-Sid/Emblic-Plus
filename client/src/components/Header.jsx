@@ -1,88 +1,57 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useShop } from "../context/ShopContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
-import { TESTIMONIALS } from "../data/testimonials.js";
 
-export const NAV = [
-  ["/", "home", "Home"], ["/", "about", "About"], ["/", "benefits", "Benefits"],
-  ["/ingredients", "", "Ingredients"], ["/shop", "", "Shop"], ...(TESTIMONIALS.length ? [["/", "reviews", "Reviews"]] : [])
-];
+export const NAV = [["/", "", "Home"], ["/", "about", "About"], ["/ingredients", "", "Ingredients"], ["/shop", "", "Shop"]];
 
 export default function Header() {
   const { count, openDrawer, openSearch } = useShop();
   const { user } = useAuth();
   const { pathname } = useLocation();
-  const [scrolled, setScrolled] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [section, setSection] = useState("home");
-  const isHome = pathname === "/";
+  const [aboutInView, setAboutInView] = useState(false);
+  const [mode, setMode] = useState("top"); // top | hidden | shown
+  const lastY = useRef(0);
 
+  // Sits at the top of the page like in print; comes back as a solid bar when the visitor scrolls up.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
+    const onScroll = () => {
+      const y = window.scrollY;
+      const d = y - lastY.current;
+      if (y < 8) setMode("top");
+      else if (d > 4) setMode((m) => (m === "top" && y < 90 ? m : "hidden"));
+      else if (d < -4) setMode((m) => (m === "top" ? m : "shown"));
+      lastY.current = y;
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => setMenu(false), [pathname]);
-
-  // Publish the real header height so sticky bars (e.g. the ingredients toolbar) sit flush beneath it at every width.
+  // On the home page the "About" pill lights up while its section is on screen.
   useEffect(() => {
-    const el = document.getElementById("header");
+    setAboutInView(false);
+    const el = pathname === "/" && document.getElementById("about");
     if (!el) return;
-    const set = () => document.documentElement.style.setProperty("--header-h", `${el.offsetHeight}px`);
-    set();
-    // Wait for the header's shrink animation to finish: writing a :root variable on every frame restyles the whole page.
-    let timer;
-    const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(set, 150); });
-    ro.observe(el);
-    return () => { clearTimeout(timer); ro.disconnect(); };
-  }, []);
-
-  // Close the mobile menu with Escape or when tapping anywhere outside it.
-  useEffect(() => {
-    if (!menu) return;
-    const onKey = (e) => e.key === "Escape" && setMenu(false);
-    const onTap = (e) => !e.target.closest("#header") && setMenu(false);
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onTap);
-    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onTap); };
-  }, [menu]);
-
-  // highlight the nav link of the home-page section in view
-  useEffect(() => {
-    if (!isHome) return;
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => en.isIntersecting && setSection(en.target.id));
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    document.querySelectorAll("section[id]").forEach((s) => io.observe(s));
+    const io = new IntersectionObserver(([e]) => setAboutInView(e.isIntersecting), { rootMargin: "-45% 0px -50% 0px" });
+    io.observe(el);
     return () => io.disconnect();
-  }, [isHome]);
+  }, [pathname]);
 
-  const isActive = (to, hash) => (!hash ? pathname.startsWith(to) : isHome && hash === section);
+  const isActive = (to, hash) => (to !== "/" ? pathname.startsWith(to) || (to === "/shop" && pathname.startsWith("/product")) : pathname === "/" && (hash === "about") === aboutInView);
 
   return (
-    <header className={`header ${isHome ? "header--over" : ""} ${scrolled ? "scrolled" : ""}`} id="header">
-      <div className="container header__inner">
-        <Link to="/" className="logo" aria-label="Emblic Plus home"><span className="logo__name">Emblic</span><span className="logo__plus">plus</span></Link>
-        <nav className={`nav ${menu ? "open" : ""}`} id="nav">
-          {NAV.map(([to, hash, label]) => (
-            <Link key={label} to={hash ? { pathname: to, hash: `#${hash}` } : to} className={isActive(to, hash) ? "active" : ""}>{label}</Link>
-          ))}
-        </nav>
-        <div className="header__icons">
-          <button onClick={openSearch} aria-label="Search"><i className="fa-solid fa-magnifying-glass" /></button>
-          <Link to={user ? "/account" : "/login"} className="icon-link" aria-label={user ? "My account" : "Log in"}><i className="fa-regular fa-user" /></Link>
-          <button className="cart-btn" onClick={openDrawer} aria-label="Open cart">
-            <i className="fa-solid fa-bag-shopping" />
-            {count > 0 && <span className="cart-count">{count}</span>}
-          </button>
-          <button className="burger" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu}>
-            <i className={menu ? "fa-solid fa-xmark" : "fa-solid fa-bars"} />
-          </button>
-        </div>
+    <header className={`header header--${mode}`} id="header">
+      <nav className="header__nav" aria-label="Main">
+        {NAV.map(([to, hash, label]) => (
+          <Link key={label} to={hash ? { pathname: to, hash: `#${hash}` } : to} className={`pill ${isActive(to, hash) ? "is-active" : ""}`} aria-current={isActive(to, hash) ? "page" : undefined}>{label}</Link>
+        ))}
+      </nav>
+      <div className="header__tools">
+        <button className="header__link" onClick={openSearch}>Search</button>
+        <Link className="header__link" to={user ? "/account" : "/login"}>{user ? "Account" : "Log in"}</Link>
+        <button className="header__link" onClick={openDrawer} aria-label={`Open bag, ${count} item${count === 1 ? "" : "s"}`}>Bag ({count})</button>
       </div>
+      <button className="header__bag" onClick={openDrawer} aria-label={`Open bag, ${count} item${count === 1 ? "" : "s"}`}>{count}</button>
     </header>
   );
 }

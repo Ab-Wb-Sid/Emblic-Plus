@@ -53,7 +53,7 @@ export function ShopProvider({ children }) {
       const line = c.find((i) => i.slug === slug);
       return line ? c.map((i) => (i.slug === slug ? { ...i, qty: Math.min(20, i.qty + qty) } : i)) : [...c, { slug, qty: Math.min(20, qty) }];
     });
-    notify(`${name || "Item"} added to cart`);
+    notify(`${name || "Item"} added to your bag`);
   }, [notify]);
 
   const setQty = useCallback((slug, qty) => {
@@ -69,7 +69,7 @@ export function ShopProvider({ children }) {
       const q = await api.post("/cart/quote", { items: cart, couponCode: clean });
       if (q.couponError || !q.couponCode) return { ok: false, message: q.couponError || "That code isn't valid." };
       setCouponCode(q.couponCode);
-      return { ok: true, message: `Code ${q.couponCode} applied — you save PKR ${q.discount.toLocaleString("en-PK")}.` };
+      return { ok: true, message: `Code ${q.couponCode} applied. You save PKR ${q.discount.toLocaleString("en-PK")}.` };
     } catch (e) { return { ok: false, message: e.message }; }
   }, [cart]);
 

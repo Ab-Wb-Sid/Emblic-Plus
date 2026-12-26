@@ -20,22 +20,23 @@ export default function Settings() {
     <>
       <PageHead title="Settings" />
       <form onSubmit={save} className="grid2">
-        <Card title="Shipping & stock">
+        <Card title="Shipping, stock and contact">
           <div className="two"><label>Shipping fee (PKR)<input type="number" min="0" value={s.shippingFee} onChange={set("shippingFee")} /></label>
             <label>Free shipping from (PKR)<input type="number" min="0" value={s.freeShippingAt} onChange={set("freeShippingAt")} /></label></div>
           <label>Low-stock alert at or below<input type="number" min="0" value={s.lowStockThreshold} onChange={set("lowStockThreshold")} /></label>
-          <label>WhatsApp number <small className="muted">(international, e.g. 923001234567 — shows a chat button in the shop)</small><input value={s.whatsapp} onChange={set("whatsapp")} /></label>
+          <label>WhatsApp number <small className="muted">(international, e.g. 923001234567. Turns on WhatsApp in the shop.)</small><input value={s.whatsapp} onChange={set("whatsapp")} /></label>
           <label>Contact email<input type="email" value={s.contactEmail} onChange={set("contactEmail")} /></label>
         </Card>
-        <Card title="Bank / wallet details (shown after a transfer order)">
+        <Card title="Bank and wallet details">
+          <p className="muted">Shown to customers after they place a transfer order.</p>
           {[["bankName", "Bank name"], ["accountTitle", "Account title"], ["accountNumber", "Account number"], ["iban", "IBAN"], ["jazzcash", "JazzCash number"], ["easypaisa", "Easypaisa number"]].map(([k, label]) => (
             <label key={k}>{label}<input value={s.bank[k]} onChange={bank(k)} /></label>
           ))}
         </Card>
-        <div>
+        <div className="wide">
           <button className="btn">Save settings</button>
           {msg.text && <span className={msg.ok ? "okmsg" : "err"}> {msg.text}</span>}
-          <p style={{ marginTop: 18 }}><a className="btn btn--ghost" href={`${API_BASE}/api/admin/subscribers/export`}><i className="fa-solid fa-download" /> Download newsletter subscribers (CSV)</a></p>
+          <p className="after"><a className="btn btn--ghost" href={`${API_BASE}/api/admin/subscribers/export`}>Download newsletter subscribers (CSV)</a></p>
         </div>
       </form>
       <PasswordCard />

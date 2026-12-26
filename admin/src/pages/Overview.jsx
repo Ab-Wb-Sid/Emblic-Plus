@@ -1,11 +1,21 @@
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, money } from "../api.js";
-import { Card, Err, PageHead, useLoad } from "../components/ui.jsx";
+import { Card, Err, PageHead, Status, useLoad } from "../components/ui.jsx";
 
-const Stat = ({ icon, label, value, sub }) => (
-  <div className="stat"><i className={`fa-solid ${icon}`} /><div><span>{label}</span><strong>{value}</strong>{sub && <small>{sub}</small>}</div></div>
-);
+const orders = (n) => `${n} order${n === 1 ? "" : "s"}`;
+const short = (v) => (v >= 1000 ? `${v / 1000}k` : v);
+
+const Stat = ({ label, value, sub, tone = "", to }) => {
+  const Tag = to ? Link : "div";
+  return <Tag to={to} className={`stat ${tone}`}><span>{label}</span><strong>{value}</strong><small>{sub}</small></Tag>;
+};
+
+function DayTip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+  const d = payload[0].payload;
+  return <div className="tip"><strong>{money(d.revenue)}</strong><span>{d.label}, {orders(d.orders)}</span></div>;
+}
 
 export default function Overview() {
   const { data: s, error, loading } = useLoad(() => api.get("/stats"));
@@ -17,42 +27,41 @@ export default function Overview() {
     <>
       <PageHead title="Overview" />
       <div className="stats">
-        <Stat icon="fa-sun" label="Today" value={money(s.today.revenue)} sub={`${s.today.orders} order${s.today.orders === 1 ? "" : "s"}`} />
-        <Stat icon="fa-calendar-week" label="Last 7 days" value={money(s.week.revenue)} sub={`${s.week.orders} orders`} />
-        <Stat icon="fa-calendar" label="Last 30 days" value={money(s.month.revenue)} sub={`${s.month.orders} orders`} />
-        <Stat icon="fa-hourglass-half" label="Pending orders" value={s.pendingOrders} sub={`${s.totalOrders} total · ${s.totalCustomers} customers`} />
+        <Stat label="Pending orders" value={s.pendingOrders} sub={`${s.totalOrders} orders in total, ${s.totalCustomers} customers`} tone="stat--lime" to="/orders?status=pending" />
+        <Stat label="Today" value={money(s.today.revenue)} sub={orders(s.today.orders)} />
+        <Stat label="Last 7 days" value={money(s.week.revenue)} sub={orders(s.week.orders)} />
+        <Stat label="Last 30 days" value={money(s.month.revenue)} sub={orders(s.month.orders)} tone="stat--sage" />
       </div>
 
-      <div className="grid2">
-        <Card title="Revenue — last 14 days">
-          <div style={{ height: 260 }}>
-            <ResponsiveContainer>
-              <BarChart data={chart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={1} />
-                <YAxis tick={{ fontSize: 11 }} width={48} />
-                <Tooltip formatter={(v, n) => (n === "revenue" ? money(v) : v)} />
-                <Bar dataKey="revenue" fill="#1d5a3a" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
+      <Card title="Revenue, last 14 days">
+        <div className="chart" role="img" aria-label={`Revenue per day. ${chart.filter((d) => d.revenue).map((d) => `${d.label}: ${money(d.revenue)}`).join(", ") || "No sales yet"}.`}>
+          <ResponsiveContainer>
+            <BarChart data={chart} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="#0c3b27" strokeOpacity={0.14} />
+              <XAxis dataKey="label" tick={{ fontSize: 14, fill: "#3f6050" }} tickLine={false} axisLine={{ stroke: "#0c3b27" }} interval="preserveStartEnd" minTickGap={18} />
+              <YAxis tick={{ fontSize: 14, fill: "#3f6050" }} tickLine={false} axisLine={false} width={44} tickFormatter={short} />
+              <Tooltip content={<DayTip />} cursor={{ fill: "#c3d3c8", fillOpacity: 0.5 }} isAnimationActive={false} />
+              <Bar dataKey="revenue" fill="#0c3b27" maxBarSize={44} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
 
-        <Card title="Order status">
+      <div className="grid3">
+        <Card title="Orders by status">
           {Object.keys(s.statusCounts).length === 0 ? <p className="muted">No orders yet.</p> : (
-            <ul className="plain">{Object.entries(s.statusCounts).map(([k, v]) => <li key={k}><Link to={`/orders?status=${k}`}><span className={`status status--${k}`}>{k}</span></Link><strong>{v}</strong></li>)}</ul>
+            <ul className="plain">{["pending", "confirmed", "shipped", "delivered", "cancelled"].filter((k) => s.statusCounts[k]).map((k) => <li key={k}><Link to={`/orders?status=${k}`}><Status s={k} /></Link><strong>{s.statusCounts[k]}</strong></li>)}</ul>
           )}
         </Card>
-
-        <Card title="Top products (units sold)">
+        <Card title="Units sold">
           {s.topProducts.length === 0 ? <p className="muted">No sales yet.</p> : (
             <ul className="plain">{s.topProducts.map((p) => <li key={p.slug}><span>{p.name}</span><strong>{p.qty}</strong></li>)}</ul>
           )}
         </Card>
-
-        <Card title={`Low stock (≤ ${s.lowStockThreshold})`}>
-          {s.lowStock.length === 0 ? <p className="muted">All products are well stocked.</p> : (
-            <ul className="plain">{s.lowStock.map((p) => <li key={p.slug}><span>{p.name}{!p.isActive && <em className="muted"> (hidden)</em>}</span><strong className={p.stock === 0 ? "danger" : "warn"}>{p.stock === 0 ? "Out" : p.stock}</strong></li>)}</ul>
+        <Card title="Low stock">
+          <p className="muted">Products with {s.lowStockThreshold} or fewer left.</p>
+          {s.lowStock.length === 0 ? <p>Everything is well stocked.</p> : (
+            <ul className="plain">{s.lowStock.map((p) => <li key={p.slug}><span>{p.name}{!p.isActive && <span className="muted"> (hidden)</span>}</span><strong className="danger">{p.stock === 0 ? "Sold out" : `${p.stock} left`}</strong></li>)}</ul>
           )}
         </Card>
       </div>

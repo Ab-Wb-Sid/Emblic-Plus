@@ -1,10 +1,12 @@
+/** Rating as five text stars; the filled layer is clipped to the exact score. */
 export default function Stars({ rating = 0, children }) {
   return (
-    <div className="stars" aria-label={`${rating} out of 5`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <i key={i} className={rating >= i ? "fa-solid fa-star" : rating >= i - 0.5 ? "fa-solid fa-star-half-stroke" : "fa-regular fa-star"} />
-      ))}
+    <span className="stars">
+      <span className="stars__row" role="img" aria-label={`${rating} out of 5`}>
+        <span className="stars__off">★★★★★</span>
+        <span className="stars__on" style={{ width: `${(rating / 5) * 100}%` }}>★★★★★</span>
+      </span>
       {children}
-    </div>
+    </span>
   );
 }

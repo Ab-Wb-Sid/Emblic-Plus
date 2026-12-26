@@ -19,7 +19,7 @@ export default function PasswordCard() {
   const FIELDS = [["currentPassword", "Current password", "current-password"], ["newPassword", "New password", "new-password"], ["confirm", "Confirm new password", "new-password"]];
 
   return (
-    <form onSubmit={save} className="grid2" style={{ marginTop: 18 }}>
+    <form onSubmit={save} className="grid2">
       <Card title="Change your password">
         {FIELDS.map(([k, label, auto]) => (
           <label key={k}>{label}<input type="password" autoComplete={auto} value={f[k]} onChange={set(k)} />

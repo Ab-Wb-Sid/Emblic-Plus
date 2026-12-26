@@ -18,10 +18,13 @@ export default function Login() {
   };
   return (
     <div className="login">
-      <form className="card login__box" onSubmit={submit}>
-        <div className="brand brand--lg"><span>Emblic</span><em>plus</em><small>Admin</small></div>
-        <label>Email<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus /></label>
-        <label>Password<input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /></label>
+      <div className="login__side">
+        <h1>Emblic Plus admin</h1>
+        <img src="/images/bottle.webp" width="142" height="600" alt="" />
+      </div>
+      <form className="login__box" onSubmit={submit}>
+        <label>Email<input type="email" autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus /></label>
+        <label>Password<input type="password" autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /></label>
         <Err>{error}</Err>
         <button className="btn" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>

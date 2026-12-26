@@ -1,8 +1,25 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import Bottles from "../components/Bottles.jsx";
 import Field from "../components/Field.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useTitleReveal } from "../lib/motion.js";
 import { useSeo } from "../utils.js";
+
+/** Heading and bottle on sage, form on white. Shared by log in, register and the password pages. */
+export function AuthSplit({ title, children }) {
+  const ref = useRef(null);
+  useTitleReveal(ref);
+  return (
+    <div className="auth">
+      <div className="auth__side">
+        <h1 className="display auth__title" ref={ref}>{title}</h1>
+        <div className="auth__bottle"><Bottles image="/images/p-single.jpg" eager /></div>
+      </div>
+      <div className="auth__main">{children}</div>
+    </div>
+  );
+}
 
 function useAuthForm(action, initial) {
   const navigate = useNavigate();
@@ -29,17 +46,15 @@ export function Login() {
   const f = useAuthForm((v) => login(v.email, v.password), { email: "", password: "" });
   if (user) return <Navigate to="/account" replace />;
   return (
-    <section className="cart-page"><div className="container narrow">
-      <form className="panel stack" onSubmit={f.submit} noValidate>
-        <h1 className="section-title">Welcome back</h1>
+    <AuthSplit title="Welcome back">
+      <form className="stack" onSubmit={f.submit} noValidate>
         <Field label="Email" error={f.errors.email}><input type="email" value={f.form.email} onChange={f.set("email")} autoComplete="email" required /></Field>
         <Field label="Password" error={f.errors.password}><input type="password" value={f.form.password} onChange={f.set("password")} autoComplete="current-password" required /></Field>
-        <p className="small"><Link to="/forgot-password" className="link-arrow">Forgot your password?</Link></p>
-        {f.error && <p className="form-error">{f.error}</p>}
-        <button className="btn" disabled={f.busy}>{f.busy ? "Logging in…" : "Log in"}</button>
-        <p className="muted small center">New here? <Link to="/register" className="link-arrow">Create an account</Link></p>
+        {f.error && <p className="form-error" role="alert">{f.error}</p>}
+        <button className="btn btn--block" disabled={f.busy}>{f.busy ? "Logging in…" : "Log in"}</button>
+        <p className="auth__links"><Link to="/forgot-password" className="link">Forgot your password?</Link><span>New here? <Link to="/register" className="link">Create an account</Link></span></p>
       </form>
-    </div></section>
+    </AuthSplit>
   );
 }
 
@@ -49,18 +64,17 @@ export function Register() {
   const f = useAuthForm(register, { name: "", email: "", password: "", phone: "" });
   if (user) return <Navigate to="/account" replace />;
   return (
-    <section className="cart-page"><div className="container narrow">
-      <form className="panel stack" onSubmit={f.submit} noValidate>
-        <h1 className="section-title">Create your account</h1>
+    <AuthSplit title="Create your account">
+      <form className="stack" onSubmit={f.submit} noValidate>
         <Field label="Full name" error={f.errors.name}><input value={f.form.name} onChange={f.set("name")} autoComplete="name" required /></Field>
         <Field label="Email" error={f.errors.email}><input type="email" value={f.form.email} onChange={f.set("email")} autoComplete="email" required /></Field>
         <Field label="Phone" optional error={f.errors.phone}><input type="tel" value={f.form.phone} onChange={f.set("phone")} placeholder="03XX-XXXXXXX" autoComplete="tel" /></Field>
         <Field label="Password (8+ characters)" error={f.errors.password}><input type="password" value={f.form.password} onChange={f.set("password")} autoComplete="new-password" required /></Field>
-        {f.error && <p className="form-error">{f.error}</p>}
-        <button className="btn" disabled={f.busy}>{f.busy ? "Creating…" : "Create account"}</button>
-        <p className="muted small center">By creating an account you agree to our <Link to="/terms" className="link-arrow">Terms</Link> and <Link to="/privacy" className="link-arrow">Privacy Policy</Link>.</p>
-        <p className="muted small center">Already registered? <Link to="/login" className="link-arrow">Log in</Link></p>
+        {f.error && <p className="form-error" role="alert">{f.error}</p>}
+        <button className="btn btn--block" disabled={f.busy}>{f.busy ? "Creating…" : "Create account"}</button>
+        <p className="small soft">By creating an account you agree to our <Link to="/terms" className="link">terms</Link> and <Link to="/privacy" className="link">privacy policy</Link>.</p>
+        <p className="auth__links"><span>Already registered? <Link to="/login" className="link">Log in</Link></span></p>
       </form>
-    </div></section>
+    </AuthSplit>
   );
 }

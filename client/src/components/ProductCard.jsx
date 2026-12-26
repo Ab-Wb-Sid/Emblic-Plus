@@ -1,34 +1,79 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import Stars from "./Stars.jsx";
+import Bottles, { bottleCount } from "./Bottles.jsx";
+import Icon from "./Icon.jsx";
 import { useShop } from "../context/ShopContext.jsx";
-import { money, imgSrc } from "../utils.js";
+import { money } from "../utils.js";
 
-export default function ProductCard({ p }) {
-  const { add } = useShop();
-  const soldOut = p.stock < 1;
+const TONES = ["white", "sage", "lime"];
+
+/** "Twin Pack" is written "Twin pack" across the shop; brand names keep their capitals. */
+export const plainName = (name) => name.replace(/ (Pack|Set|Gift|Box|Kit|Bundle|Bottles?)\b/g, (w) => w.toLowerCase());
+/** On cards the single bottle is just that. */
+export const packName = (p) => (p.slug === "hair-oil-200" ? "One bottle" : plainName(p.name));
+
+/** Bottles in a pack: "2 × 200ml" says it outright, otherwise go by the picture. 0 = unknown. */
+export const packCount = (p) => Number(/^(\d+)\s*[×x]/i.exec(p.size)?.[1]) || bottleCount(p.image) || (/^\d+\s*ml$/i.test(p.size) ? 1 : 0);
+
+export const saving = (p) => (p.oldPrice > p.price ? p.oldPrice - p.price : 0);
+
+function packFacts(p, qty, freeShippingAt) {
+  const n = packCount(p);
+  const lasts = p.details?.find((d) => /^lasts/i.test(d));
+  return [
+    n === 1 ? `One ${p.size} bottle` : n > 1 ? `About ${money(p.price / n)} a bottle` : p.details?.find((d) => d !== lasts),
+    lasts ? lasts.replace(/\s*[–-]\s*/, " to ") : n > 0 && `Lasts ${n * 6} to ${n * 8} weeks`,
+    p.price * qty >= freeShippingAt ? "Free shipping" : "Shipping added at checkout"
+  ].filter(Boolean);
+}
+
+/** Stepper shared by cards, product page and bag lines. */
+export function Qty({ value, min = 1, max, onChange, label, disabled }) {
   return (
-    <article className="card">
-      <Link to={`/product/${p.slug}`} className="card__img">
-        <img src={imgSrc(p.image)} alt={`${p.name} ${p.size}`} loading="lazy" />
-        {soldOut ? <span className="tag tag--out">Sold out</span> : p.tag && <span className="tag">{p.tag}</span>}
+    <div className="qty" role="group" aria-label={label ? `Quantity, ${label}` : "Quantity"}>
+      <button type="button" onClick={() => onChange(value - 1)} disabled={disabled || value <= min} aria-label="Decrease"><Icon name="minus" size={14} /></button>
+      <span aria-live="polite">{value}</span>
+      <button type="button" onClick={() => onChange(value + 1)} disabled={disabled || value >= max} aria-label="Increase"><Icon name="plus" size={14} /></button>
+    </div>
+  );
+}
+
+export function StockNote({ stock }) {
+  if (stock > 5) return null;
+  return <p className="stocknote">{stock < 1 ? "Sold out. Check back soon." : `Only ${stock} left in stock`}</p>;
+}
+
+export default function ProductCard({ p, index = 0, eager = false, as: Heading = "h2" }) {
+  const { add, settings } = useShop();
+  const [qty, setQty] = useState(1);
+  const soldOut = p.stock < 1;
+  const name = packName(p);
+  const to = `/product/${p.slug}`;
+  return (
+    <article className={`pcard pcard--${TONES[index % 3]}`}>
+      <div className="pcard__head">
+        <Heading className="pcard__name"><Link to={to}>{name}</Link></Heading>
+        <p>{p.size}</p>
+      </div>
+      <Link to={to} className={`pcard__media ${bottleCount(p.image) ? "" : "pcard__media--photo"}`} tabIndex={-1} aria-hidden="true">
+        <span className="pcard__lift"><Bottles image={p.image} eager={eager} /></span>
       </Link>
-      <div className="card__body">
-        <Stars rating={p.rating}><span>({p.reviews})</span></Stars>
-        <h3><Link to={`/product/${p.slug}`}>{p.name}</Link></h3>
-        <p className="muted small">{p.size}</p>
-        <div className="card__foot">
-          <div className="price">{money(p.price)} {p.oldPrice ? <s>{money(p.oldPrice)}</s> : null}</div>
-          <button className="btn btn-sm" disabled={soldOut} onClick={() => add(p.slug, 1, p.name)} aria-label={`Add ${p.name} to cart`}>
-            <i className="fa-solid fa-plus" /> {soldOut ? "Out" : "Add"}
-          </button>
+      <div className="pcard__body">
+        <div className="pcard__prices">
+          <p className="pcard__price">{money(p.price)}</p>
+          {saving(p) > 0 && <p><s>{money(p.oldPrice)}</s>, save {saving(p).toLocaleString("en-PK")}</p>}
+        </div>
+        <ul className="pcard__facts">{packFacts(p, qty, settings.freeShippingAt).map((f) => <li key={f}>{f}</li>)}</ul>
+        {!soldOut && <StockNote stock={p.stock} />}
+        <div className="pcard__buy">
+          <Qty value={qty} max={Math.min(20, p.stock)} onChange={setQty} label={name} disabled={soldOut} />
+          <button className="btn" disabled={soldOut} onClick={() => add(p.slug, qty, p.name)} aria-label={soldOut ? `${name}, sold out` : `Add to bag, ${name}`}>{soldOut ? "Sold out" : "Add to bag"}</button>
         </div>
       </div>
     </article>
   );
 }
 
-export function ProductSkeletons({ n = 4 }) {
-  return Array.from({ length: n }, (_, i) => (
-    <div className="card skeleton-card" key={i}><div className="skeleton skeleton--img" /><div className="card__body"><div className="skeleton skeleton--line" /><div className="skeleton skeleton--line short" /></div></div>
-  ));
+export function ProductSkeletons({ n = 3 }) {
+  return Array.from({ length: n }, (_, i) => <div className="pcard pcard--loading skeleton" key={i} aria-hidden="true" />);
 }

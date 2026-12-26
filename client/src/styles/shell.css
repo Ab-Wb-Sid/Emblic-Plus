@@ -1,0 +1,61 @@
+/* ---------- Header ---------- */
+.header { position: absolute; inset: 0 0 auto; z-index: 50; display: flex; align-items: center; justify-content: space-between; height: var(--header-h); padding-inline: var(--gutter); }
+.header--hidden, .header--shown { position: fixed; background: var(--mist); }
+.header--hidden { transform: translateY(-101%); }
+.header--hidden:has(:focus-visible), .header--shown { transform: none; transition: transform .45s var(--ease); }
+main { padding-top: var(--header-h); }
+.header__nav { display: flex; gap: 8px; }
+.header__tools { display: flex; gap: 32px; }
+.header__link { min-height: 44px; display: inline-flex; align-items: center; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
+.header__link:hover { text-decoration: underline; text-underline-offset: .25em; }
+.header__bag { display: none; }
+@media (max-width: 760px) {
+  .header { gap: 5px; }
+  .header__nav { gap: 5px; flex: 1; min-width: 0; }
+  .header .pill { flex: 1 1 auto; justify-content: center; padding: 0 clamp(6px, 2.5vw, 12px); font-size: clamp(13px, 3.75vw, 15.5px); }
+  .header__tools { display: none; }
+  .header__bag { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--lime); font-weight: 600; }
+}
+
+/* ---------- Footer ---------- */
+.footer { padding: 72px var(--gutter) 28px; background: var(--green); color: #fff; overflow: clip; }
+.footer__top { display: grid; grid-template-columns: minmax(0, 660fr) repeat(3, minmax(0, 247fr)); }
+.footer h2 { font-size: clamp(32px, 3.4vw, 62px); font-weight: 500; line-height: 1; letter-spacing: -.045em; }
+.footer__news { max-width: 520px; padding-right: 20px; }
+.footer__news > p:last-child { color: var(--on-green-soft); }
+.footer__col { display: flex; flex-direction: column; align-items: flex-start; }
+.footer__col--account { display: none; }
+.footer h3 { margin-bottom: 8px; font-size: 17px; font-weight: 400; color: var(--on-green-soft); }
+.footer__col a, .footer__col button { padding: 5px 0; font-size: 20px; letter-spacing: -.01em; }
+.footer__col a:hover, .footer__col button:hover, .footer__legal a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.news { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 32px 0 28px; }
+.news input { min-width: 0; min-height: 58px; padding: 0 23px; border: 1px solid rgb(255 255 255 / .45); border-radius: 99px; background: transparent; color: #fff; font-size: 18px; }
+.news input::placeholder { color: var(--on-green-soft); opacity: 1; }
+.news .btn { padding-inline: 27px; }
+.news__error { grid-column: 1 / -1; color: #ffc4b5; font-size: var(--t-small); }
+.news__done { margin: 32px 0 28px; font-size: 20px; }
+.news__done strong { color: var(--lime); }
+.footer__mark { margin: 74px 0 0 -.055em; font-size: calc((100vw - 2 * var(--gutter)) * .2035); font-weight: 600; line-height: 1.02; letter-spacing: -.055em; color: var(--lime); white-space: nowrap; overflow: clip; overflow-clip-margin: 0; padding-bottom: .04em; }
+.footer__letter { display: inline-block; will-change: transform; }
+.footer__legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 28px; margin-top: 44px; padding-top: 22px; border-top: 1px solid rgb(255 255 255 / .22); font-size: 16px; color: #d5e0d9; }
+.footer__legal p:last-child { display: flex; gap: 28px; }
+@media (max-width: 960px) {
+  .footer__top { grid-template-columns: 1fr 1fr; row-gap: 44px; }
+  .footer__news { grid-column: 1 / -1; max-width: none; padding: 0; }
+  .footer__col--account { display: flex; }
+  .footer__col--follow { order: 1; }
+  .footer__col--help { order: 2; }
+  .footer__col--account { order: 3; }
+}
+@media (max-width: 760px) {
+  .footer { padding-top: 56px; padding-bottom: 20px; }
+  .news { grid-template-columns: 1fr; margin: 24px 0 0; }
+  .news .btn { min-height: 56px; }
+  .footer__news > p:last-child { display: none; }
+  .footer__col a, .footer__col button { font-size: 18px; padding: 8px 0; }
+  .footer h3 { font-size: 16px; }
+  .footer__mark { margin-top: 40px; }
+  .footer__legal { flex-direction: column-reverse; margin-top: 22px; font-size: 15px; }
+  .footer__legal a { text-decoration: underline; text-underline-offset: .2em; }
+  .footer__legal p:last-child { gap: 20px; }
+}

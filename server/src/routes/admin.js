@@ -5,6 +5,7 @@ import { upload } from "../middleware/upload.js";
 import { authLimiter } from "../middleware/rateLimit.js";
 import * as schemas from "../utils/schemas.js";
 import * as auth from "../controllers/auth.controller.js";
+import * as pay from "../controllers/payments.controller.js";
 import * as a from "../controllers/admin.controller.js";
 
 const r = Router();
@@ -30,6 +31,10 @@ r.post("/upload", upload.single("image"), a.uploadImage);
 r.get("/orders", a.listOrders);
 r.get("/orders/:id", a.getOrder);
 r.patch("/orders/:id", validate(schemas.orderStatusSchema), a.updateOrder);
+r.get("/orders/:id/screenshots", pay.listScreenshots);
+r.post("/orders/:id/screenshots", upload.single("image"), pay.addScreenshot);
+r.get("/screenshots/:id/image", pay.getScreenshotImage);
+r.delete("/screenshots/:id", pay.deleteScreenshot);
 
 r.get("/coupons", a.listCoupons);
 r.post("/coupons", validate(schemas.couponSchema), a.createCoupon);

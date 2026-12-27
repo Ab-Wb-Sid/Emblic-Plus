@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, fmt, fmtDay, money, imgSrc } from "../api.js";
+import PaymentCard from "../components/PaymentCard.jsx";
 import { Card, Err, PageHead, Pager, Status, useLoad } from "../components/ui.jsx";
 
 const STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
@@ -84,20 +85,18 @@ export function OrderDetail() {
       </PageHead>
 
       <div className="grid2 no-print">
+        <div>
         <Card title="Update status">
-          <p className="now"><Status s={o.status} /><span className="muted">Payment {o.paymentStatus}</span></p>
+          <p className="now"><Status s={o.status} /><span className="muted">The customer sees this status in their account and on Track order.</span></p>
           {cancelled ? <p className="muted">Cancelled orders can't be changed. Stock was returned.</p> : (
             <>
-              <input aria-label="Note" placeholder="Optional note, e.g. courier tracking number" value={note} onChange={(e) => setNote(e.target.value)} />
+              <input aria-label="Note for the customer" maxLength="200" placeholder="Note the customer will see, e.g. TCS tracking number" value={note} onChange={(e) => setNote(e.target.value)} />
               <div className="btnrow">
                 {STATUSES.filter((s) => s !== o.status).map((s) => (
                   <button key={s} className={`btn ${s === "cancelled" ? "btn--danger" : s === next ? "" : "btn--ghost"}`}
                     onClick={() => (s !== "cancelled" || window.confirm("Cancel this order and return stock?")) && update({ status: s })}>Mark {s}</button>
                 ))}
               </div>
-              <button className="btn btn--ghost" onClick={() => update({ paymentStatus: o.paymentStatus === "paid" ? "pending" : "paid" })}>
-                Mark payment {o.paymentStatus === "paid" ? "unpaid" : "paid"}
-              </button>
             </>
           )}
           <Err>{msg}</Err>
@@ -105,6 +104,8 @@ export function OrderDetail() {
         <Card title="History">
           <ol className="history">{o.statusHistory.map((h, i) => <li key={i}><Status s={h.status} /> <small className="muted">{fmt(h.at)}{h.note ? `, ${h.note}` : ""}</small></li>)}</ol>
         </Card>
+        </div>
+        <PaymentCard order={o} onChange={reload} />
       </div>
 
       <Card className="invoice">

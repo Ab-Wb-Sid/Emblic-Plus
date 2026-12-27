@@ -47,7 +47,7 @@ Scrolling tips the bottle. Once it has tipped, the oil pours by itself, runs dow
 
 **For staff**
 - Overview: revenue, 14-day chart, pending orders, units sold, low stock
-- Orders: search, filters, status steps with notes, payment status, printable invoice
+- Orders: search, filters, status steps with notes, private payment screenshots, printable invoice
 - Products: add, edit, hide, image uploads, stock and sale prices
 - Coupons, review approval, customers, shipping rules, bank details and subscriber export
 
@@ -186,6 +186,7 @@ These start with `/api/admin` and need an admin session.
 | `/stats` | Overview figures |
 | `/products`, `/upload` | Products and images |
 | `/orders`, `/orders/:id` | Orders and status changes |
+| `/orders/:id/screenshots`, `/screenshots/:id` | Payment screenshots |
 | `/coupons` | Discount codes |
 | `/reviews` | Review approval |
 | `/customers` | Customer list |

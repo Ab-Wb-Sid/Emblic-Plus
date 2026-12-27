@@ -70,11 +70,11 @@ server/src/
   config/           env.js (typed environment variables), db.js (Mongoose connection)
   routes/           public.js (/api/*) and admin.js (/api/admin/*)
   middleware/       auth, validate, rateLimit, upload, errorHandler
-  controllers/      auth, products, cart, orders, reviews, misc, admin
+  controllers/      auth, products, cart, orders, reviews, payments, misc, admin
   services/         quote.js (priced cart from database prices), mailer.js (the only SMTP code),
                     emailTemplates.js (order to subject/text/html), orderEmails.js (confirmation and shipped)
   utils/            pricing.js (totals), schemas.js (Zod), ApiError, asyncHandler, dto
-  models/           User, Product, Order, Coupon, Review, Subscriber, Settings, Counter
+  models/           User, Product, Order, PaymentScreenshot, Coupon, Review, Subscriber, Settings, Counter
   seed/             seed.js: products, coupons, settings and the first admin
   tests/            pricing.test.js, emailTemplates.test.js, api.test.js (run with node --test)
 ```
@@ -107,6 +107,7 @@ erDiagram
     USER ||--o{ ORDER : places
     USER ||--o{ REVIEW : writes
     PRODUCT ||--o{ REVIEW : receives
+    ORDER ||--o{ PAYMENT_SCREENSHOT : "proved by"
     PRODUCT ||--o{ ORDER_ITEM : "sold as"
     ORDER ||--|{ ORDER_ITEM : contains
     COUPON ||--o{ ORDER : "applied to"
@@ -118,6 +119,7 @@ erDiagram
 | **Product** | slug, name, size, category, price, oldPrice, images, stock, isActive, rating average and count |
 | **Order** | order number, optional user (guests can order), items with **price at time of purchase**, customer and shipping details, payment method and status, order status with history, subtotal, discount, shipping fee, total |
 | **Coupon** | code, percent or fixed, minimum subtotal, expiry, usage limit, used count, active flag |
+| **PaymentScreenshot** | order, orderNumber, the image itself, type, who attached it. Read only through the admin API. |
 | **Review** | product, user, rating, comment, moderation status (pending, approved, rejected) |
 | **Subscriber** | unique email for the newsletter |
 | **Settings** | single document: shipping fee, free-shipping threshold, bank details, store contact info |
@@ -192,6 +194,7 @@ All endpoints are JSON. Public routes are mounted at `/api`, admin routes at `/a
 | Products | CRUD on `/api/admin/products`, `POST /api/admin/upload` |
 | Orders | `GET /api/admin/orders`, `GET /:id`, `PATCH /:id` (status) |
 | Coupons | CRUD on `/api/admin/coupons` |
+| Payment screenshots | `GET` / `POST /api/admin/orders/:id/screenshots`, `GET /api/admin/screenshots/:id/image`, `DELETE /api/admin/screenshots/:id` |
 | Reviews | `GET`, `PATCH /:id` (moderate), `DELETE /:id` |
 | Customers | `GET /api/admin/customers` |
 | Settings | `GET`, `PUT /api/admin/settings` |

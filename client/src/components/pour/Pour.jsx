@@ -17,14 +17,14 @@ const ramp = (n, from, to) => clamp((n - from) / (to - from), 0, 1);
 const easeInOut = gsap.parseEase("power2.inOut");
 
 /** What the oil does by itself after the bottle has tipped. Seconds: [start, end]. */
-const POUR = { fall: [0, 0.7], run: [0.66, 8], thin: [4.6, 6.8], stop: [6.6, 7.4], drips: [7.5, 8.1, 8.9], end: 9.8 };
+const POUR = { fall: [0, 0.7], run: [0.66, 8], thin: [4.6, 6.8], stop: [6.6, 7.4], drips: [7.5, 8.1, 8.9], soak: [10, 16.5], end: 16.6 };
 
 /**
  * Hero + "Start at the scalp": the bottle stands in for the "l" of Emblic, tips over,
  * and pours oil across the section edge onto her hair.
  *
  * Scrolling only tips the bottle. The moment it is fully tipped the oil takes over and runs on its own clock:
- * it plays once, never backwards, and the bottle stays tipped. It waits while the scene is off screen.
+ * it plays once, never backwards, and the bottle stays tipped. At the end the hair absorbs the oil. It waits while the scene is off screen.
  */
 export default function Pour({ product }) {
   const { add } = useShop();
@@ -88,7 +88,7 @@ export default function Pour({ product }) {
       shadow.style.opacity = Math.max(0, 1 - tilt * 5);
       if (reduced) { // one still picture of the pour
         stream.draw({ head: 1, tail: 0, thin: 1, drips: [], clock: 0 });
-        return hair?.draw(OIL_SECONDS + 0.6, 0);
+        return hair?.draw(OIL_SECONDS + 0.6, 0, 0);
       }
       stream.draw({
         head: ramp(time, ...POUR.fall) ** 1.7,
@@ -97,7 +97,7 @@ export default function Pour({ product }) {
         drips: POUR.drips.map((at) => ramp(time, at, at + 0.75)),
         clock: time
       });
-      hair?.draw(ramp(time, ...POUR.run) * (OIL_SECONDS + 0.6), time);
+      hair?.draw(ramp(time, ...POUR.run) * (OIL_SECONDS + 0.6), time, ramp(time, ...POUR.soak));
     };
 
     const scrolled = () => clamp(-track.current.getBoundingClientRect().top, 0, geo.end);

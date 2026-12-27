@@ -13,7 +13,7 @@ const FRAG = `
 precision highp float;
 varying vec2 uv;
 uniform sampler2D photo, map;
-uniform float oil, clock;
+uniform float oil, clock, soak;
 uniform vec2 px;
 float lum(vec3 c){ return dot(c, vec3(.3,.59,.11)); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -27,6 +27,11 @@ void main(){
   vec3 m = texture2D(map, uv).rgb;
   float age = oil - m.r * ${OIL_SECONDS.toFixed(1)};
   float here = smoothstep(0., .12, age);
+
+  // soaking in: thin oil goes first and thick strands last, a little unevenly from hair to hair
+  float turn = clamp(m.g * .5 + (noise(vec2(uv.y * 9., uv.x * 150.)) - .2) * .7 + m.r * .1, 0., 1.);
+  float gone = smoothstep(turn * .42, turn * .42 + .58, soak);
+  here *= 1. - gone;
 
   // slow swells of thicker oil sliding down each strand
   float swell = noise(vec2(uv.y * 15. - clock * .5, uv.x * 34.));
@@ -64,11 +69,13 @@ void main(){
   body *= 1. - rim * .38;
 
   // the leading drop is fuller and catches more light
-  body += vec3(.95, .62, .2) * m.g * smoothstep(.34, 0., abs(age - .16)) * .34;
+  body += vec3(.95, .62, .2) * m.g * smoothstep(.34, 0., abs(age - .16)) * .34 * (1. - gone);
 
   // wet hair around the strands: darker between hairs, glossier on them, arriving a little later
   float wet = m.b * smoothstep(.1, 2.2, age);
   float shineBase = clamp(lum(base) * 2.1, 0., 1.);
+  // the hair looks wettest as the oil sinks in, then keeps only a light shine
+  wet *= mix(1. + .25 * sin(min(soak * 2., 1.) * 3.1416), .22, smoothstep(.35, 1., soak));
   vec3 sheen = mix(base, base * vec3(1.05, .88, .62) + vec3(.74, .55, .27) * shineBase * sqrt(shineBase), wet * .9);
 
   float film = m.g * here;
@@ -130,7 +137,7 @@ export async function createHairOil(canvas, isGone) {
   gl.uniform1i(u("photo"), 0);
   gl.uniform1i(u("map"), 1);
   gl.uniform2f(u("px"), 1.4 / PHOTO.w, 1.4 / PHOTO.h);
-  const U = { crop: u("crop"), oil: u("oil"), clock: u("clock") };
+  const U = { crop: u("crop"), oil: u("oil"), clock: u("clock"), soak: u("soak") };
 
   let dead = false;
   canvas.addEventListener("webglcontextlost", () => { dead = true; canvas.style.visibility = "hidden"; }, { once: true });
@@ -144,10 +151,12 @@ export async function createHairOil(canvas, isGone) {
       const c = cropFor(w, h);
       gl.uniform4f(U.crop, c.x, c.y, c.w, c.h);
     },
-    draw(oil, clock) {
+    /** oil: seconds of flow, clock: drives the ripples, soak: 0..1 absorbed. */
+    draw(oil, clock, soak) {
       if (dead) return;
       gl.uniform1f(U.oil, oil);
       gl.uniform1f(U.clock, clock);
+      gl.uniform1f(U.soak, soak);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     // StrictMode remounts onto the same canvas, so only let go of the context once the canvas has left the page

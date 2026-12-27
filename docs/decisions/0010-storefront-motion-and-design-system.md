@@ -4,7 +4,7 @@
 - **Date:** 2026-12-27
 
 ## Context
-The storefront was redesigned (flat colour blocks, one typeface, a bottle that pours oil onto hair on the home page). The pour is a sequence (tilt, stream, oil running through the hair) where scrolling tips the bottle and the oil then runs once on its own, never backwards. It must stay smooth on phones.
+The storefront was redesigned (flat colour blocks, one typeface, a bottle that pours oil onto hair on the home page). The pour is a sequence (tilt, stream, oil running through the hair) where scrolling tips the bottle and the oil then runs once on its own, never backwards, and is absorbed at the end. It must stay smooth on phones.
 
 ## Decision
 - **GSAP + ScrollTrigger** run every animation. All imports go through `client/src/lib/motion.js`, which registers the plugins once.

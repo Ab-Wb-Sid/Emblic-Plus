@@ -4,11 +4,19 @@
  */
 const bez = (a, b, c, d, t) => { const m = 1 - t; return m * m * m * a + 3 * m * m * t * b + 3 * m * t * t * c + t * t * t * d; };
 
-// from the dark rim to the bright core: [share of the width, sideways shift, colour]
-const LAYERS = [
-  [1, 0, "#8a4a0a"], [0.88, 0, "#b8690f"], [0.76, 0.01, "#d98a14"], [0.62, 0.03, "#eda521"],
-  [0.44, 0.06, "#f8b92f"], [0.26, 0.1, "#ffcb48"]
-];
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const rgb = (c) => `rgb(${c.map(Math.round).join(" ")})`;
+
+// Cross-section of the ribbon, rim to core. Oil is darkest where you look through its edge and glows in the middle.
+const STOPS = [[0, [112, 54, 8]], [0.16, [158, 84, 12]], [0.38, [206, 128, 20]], [0.62, [235, 165, 38]], [0.82, [250, 193, 66]], [1, [255, 212, 98]]];
+const colourAt = (t) => {
+  const i = Math.max(1, STOPS.findIndex(([s]) => s >= t - 1e-9));
+  const [s0, c0] = STOPS[i - 1];
+  const [s1, c1] = STOPS[i];
+  return mix(c0, c1, (t - s0) / (s1 - s0));
+};
+// [share of the width, sideways shift, colour]: many thin steps, so the shading reads as smooth
+const LAYERS = Array.from({ length: 18 }, (_, i) => { const t = i / 17; return [1 - t * 0.86, 0.1 * t * t, rgb(colourAt(t))]; });
 
 export function createStream(canvas) {
   const ctx = canvas.getContext("2d");
@@ -31,10 +39,51 @@ export function createStream(canvas) {
     g = { from, c1, c2, to, size, left, top, w, h };
   }
 
-  /** head / tail: 0..1 along the fall. thin: 1 = full flow, 0 = a thread. */
-  function draw(head, tail, thin, clock) {
+  /** Fills a band that follows the ribbon. share and shift are parts of its half-width, fixed or per point. */
+  function band(pts, share, shift, colour, alpha = 1) {
+    const at = (v, i) => (typeof v === "function" ? v(i / (pts.length - 1), i) : v);
+    ctx.beginPath();
+    pts.forEach(([x, y, nx, ny, w], i) => { const k = w * (at(shift, i) + at(share, i)); ctx[i ? "lineTo" : "moveTo"](x + nx * k, y + ny * k); });
+    for (let i = pts.length - 1; i >= 0; i--) { const [x, y, nx, ny, w] = pts[i]; const k = w * (at(shift, i) - at(share, i)); ctx.lineTo(x + nx * k, y + ny * k); }
+    ctx.closePath();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = colour;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  /** The last drops: a round belly with a short tail, stretching as they fall. */
+  function drip(p, r) {
+    if (p <= 0 || p >= 1) return;
+    const { from, c1, c2, to } = g;
+    const swell = Math.min(1, p / 0.35); // first gathers at the neck, then lets go
+    const t = p < 0.35 ? 0 : ((p - 0.35) / 0.65) ** 1.8;
+    const x = bez(from.x, c1.x, c2.x, to.x, t);
+    const y = bez(from.y, c1.y, c2.y, to.y, t) + r * 0.6;
+    const rr = r * (0.45 + 0.55 * swell);
+    const long = rr * (1.5 + 2.4 * t);
+    for (let i = 0; i < 9; i++) {
+      const k = 1 - i * 0.1;
+      const cx = x - rr * 0.028 * i;
+      ctx.beginPath();
+      ctx.moveTo(cx, y - long * k);
+      ctx.bezierCurveTo(cx + rr * 0.3 * k, y - rr * k, cx + rr * k, y - rr * 0.5 * k, cx + rr * k, y);
+      ctx.arc(cx, y, rr * k, 0, Math.PI);
+      ctx.bezierCurveTo(cx - rr * k, y - rr * 0.5 * k, cx - rr * 0.3 * k, y - rr * k, cx, y - long * k);
+      ctx.fillStyle = rgb(colourAt(i / 8));
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.ellipse(x - rr * 0.38, y - rr * 0.15, rr * 0.14, rr * 0.34, 0.25, 0, Math.PI * 2);
+    ctx.fillStyle = "rgb(255 249 226 / .85)";
+    ctx.fill();
+  }
+
+  /** head / tail: 0..1 along the fall. thin: 1 = full flow, 0 = a thread. drips: 0..1 progress of each last drop. */
+  function draw({ head, tail, thin, drips, clock }) {
     if (!g) return;
     ctx.clearRect(g.left, g.top, g.w, g.h);
+    drips.forEach((p, i) => drip(p, (6.4 - i * 0.9) * g.size));
     if (head - tail < 0.004) return;
     const { from, c1, c2, to, size } = g;
     const n = 70;
@@ -57,29 +106,15 @@ export function createStream(canvas) {
       const sway = Math.sin(t * 6 - clock * 2.6) * 1.5 * t * (1 - t) * 4 * size;
       pts.push([x + (-ny / len) * sway, y + (nx / len) * sway, -ny / len, nx / len, w * size]);
     }
-    for (const [share, shift, colour] of LAYERS) {
-      ctx.beginPath();
-      pts.forEach(([x, y, nx, ny, w], i) => { const k = w * (shift + share); ctx[i ? "lineTo" : "moveTo"](x + nx * k, y + ny * k); });
-      for (let i = pts.length - 1; i >= 0; i--) { const [x, y, nx, ny, w] = pts[i]; const k = w * (shift - share); ctx.lineTo(x + nx * k, y + ny * k); }
-      ctx.closePath();
-      ctx.fillStyle = colour;
-      ctx.fill();
-    }
-    // specular line, broken up by the swells
-    ctx.lineCap = "round";
-    ctx.strokeStyle = "#fff3bd";
-    for (let i = 2; i < pts.length - 3; i++) {
-      const [x, y, nx, ny, w] = pts[i];
-      const [x2, y2, nx2, ny2, w2] = pts[i + 1];
-      const a = 0.45 + 0.45 * Math.sin(i * 0.33 - clock * 6);
-      ctx.globalAlpha = Math.max(0.12, a);
-      ctx.lineWidth = Math.max(0.6, w * 0.17);
-      ctx.beginPath();
-      ctx.moveTo(x + nx * w * 0.42, y + ny * w * 0.42);
-      ctx.lineTo(x2 + nx2 * w2 * 0.42, y2 + ny2 * w2 * 0.42);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+    for (const [share, shift, colour] of LAYERS) band(pts, share, shift, colour);
+    // inside the oil: a darker fold on one side, a warm glow on the other, both drifting with the flow
+    band(pts, (t) => 0.1 + 0.05 * Math.sin(t * 19 - clock * 5), (t) => -0.42 + 0.1 * Math.sin(t * 11 - clock * 4), "#8f4b0b", 0.32);
+    band(pts, (t) => 0.13 + 0.05 * Math.sin(t * 13 - clock * 5.5), (t) => -0.7 + 0.05 * Math.sin(t * 9 - clock * 3), "#ffc35a", 0.4);
+    // window-light reflection: a soft band with a crisp core that swells and thins out
+    const core = (t) => 0.5 + 0.5 * Math.sin(t * 16 - clock * 6 + Math.sin(t * 7));
+    band(pts, (t) => 0.1 + 0.1 * core(t), 0.42, "#ffe9a8", 0.35);
+    band(pts, (t) => 0.05 + 0.075 * core(t), 0.44, "#fff3cf", 0.55);
+    band(pts, (t) => 0.055 * core(t) ** 2, 0.45, "#fffdf3", 0.95);
     if (landed) { // melt the last few pixels into the hair
       const fade = ctx.createLinearGradient(0, to.y - 5 * size, 0, to.y + 3 * size);
       fade.addColorStop(0, "rgba(0,0,0,0)");

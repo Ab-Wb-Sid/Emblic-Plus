@@ -141,6 +141,21 @@ td a:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .shots li { display: flex; gap: 16px; align-items: center; }
 .shots img, .shots__wait { display: grid; place-items: center; width: 84px; height: 112px; object-fit: cover; object-position: top; background: var(--mist); font-size: 14px; }
 .shots li > div { display: grid; justify-items: start; }
+.acts--order { min-width: 214px; }
+.pill.cap { text-transform: none; } .pill.cap::first-letter { text-transform: uppercase; }
+@media (min-width: 761px) and (max-width: 1300px) {
+  .acts--order { min-width: 0; } .acts--order .btn { display: flex; width: 100%; justify-content: center; margin: 0 0 6px; }
+  .orders-table th:nth-child(4), .orders-table td:nth-child(4) { display: none; }
+}
+.track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 14px; list-style: none; }
+.track li { position: relative; padding-top: 26px; font-size: 15px; color: var(--ink-soft); text-transform: capitalize; }
+.track li::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--line); }
+.track li:last-child::before { right: auto; width: 14px; }
+.track li::after { content: ""; position: absolute; left: 0; top: 0; width: 16px; height: 16px; border: 2px solid var(--line); border-radius: 50%; background: #fff; }
+.track .is-done, .track .is-now { color: var(--green); } .track .is-done::before { background: var(--green); }
+.track .is-done::after { border-color: var(--green); background: var(--green); }
+.track .is-now { font-weight: 600; } .track .is-now::after { border-color: var(--green); background: var(--lime); }
+.hintline { margin-bottom: 16px; }
 .history { list-style: none; }
 .history li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
 

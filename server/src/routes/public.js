@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { validate } from "../middleware/validate.js";
 import { optionalAuth, requireAuth } from "../middleware/auth.js";
-import { authLimiter, newsletterLimiter, orderLimiter, resetLimiter, trackLimiter } from "../middleware/rateLimit.js";
+import { authLimiter, newsletterLimiter, orderLimiter, proofLimiter, resetLimiter, trackLimiter } from "../middleware/rateLimit.js";
+import { upload } from "../middleware/upload.js";
 import * as schemas from "../utils/schemas.js";
 import * as products from "../controllers/products.controller.js";
 import * as cart from "../controllers/cart.controller.js";
 import * as orders from "../controllers/orders.controller.js";
+import * as pay from "../controllers/payments.controller.js";
 import * as auth from "../controllers/auth.controller.js";
 import * as reviews from "../controllers/reviews.controller.js";
 import * as misc from "../controllers/misc.controller.js";
@@ -28,6 +30,7 @@ r.post("/coupons/validate", optionalAuth, validate(schemas.couponValidateSchema)
 
 r.post("/orders", orderLimiter, optionalAuth, validate(schemas.orderSchema), orders.createOrder);
 r.get("/orders/track", trackLimiter, validate(schemas.trackSchema, "query"), orders.trackOrder);
+r.post("/orders/payment-proof", proofLimiter, upload.single("image"), validate(schemas.trackSchema), pay.sendProof);
 r.get("/orders/mine", requireAuth, orders.myOrders);
 
 r.post("/auth/register", authLimiter, validate(schemas.registerSchema), auth.register);

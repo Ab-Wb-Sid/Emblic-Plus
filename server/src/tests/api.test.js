@@ -591,7 +591,7 @@ test("admin: a payment screenshot marks the order paid, confirms it and stays pr
 
   const list = await (await get(`/api/admin/orders/${order.id}/screenshots`)).json();
   assert.equal(list.screenshots.length, 1);
-  assert.deepEqual(Object.keys(list.screenshots[0]).sort(), ["createdAt", "id", "size"]);
+  assert.deepEqual(Object.keys(list.screenshots[0]).sort(), ["createdAt", "from", "id", "size", "usedOn"]);
   assert.ok(JSON.stringify(await PaymentScreenshot.findById(screenshot.id).lean()).length < 1000, "the database holds a reference, not the image");
   const image = await get(`/api/admin/screenshots/${screenshot.id}/image`);
   assert.equal(image.headers.get("content-type"), "image/png");
@@ -614,4 +614,59 @@ test("admin: a payment screenshot marks the order paid, confirms it and stays pr
 
   await fetch(`${base}/api/admin/orders/${other.id}`, { method: "PATCH", headers: { cookie, "Content-Type": "application/json" }, body: JSON.stringify({ status: "cancelled" }) });
   assert.equal((await attach(other.id)).status, 409);
+});
+
+test("customer payment screenshot: waits for an admin, can be rejected and sent again, never pays by itself", { skip }, async () => {
+  const PaymentScreenshot = (await import("../models/PaymentScreenshot.js")).default;
+  await Product.create({ slug: "send-oil", name: "Send Oil", category: "single", price: 1000, stock: 20 });
+  const place = async (paymentMethod = "bank") => (await browser()("/api/orders", { method: "POST", body: orderOf([{ slug: "send-oil", qty: 1 }], { paymentMethod }) })).body.order;
+  const login = await fetch(`${base}/api/admin/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "admin@test.pk", password: "AdminPass123" }) });
+  const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40, 9)]);
+  const send = async (orderNumber, { phone = "03001234567", bytes = png, field = "phone" } = {}) => {
+    const form = new FormData();
+    form.append("orderNumber", orderNumber);
+    form.append(field, phone);
+    form.append("image", new Blob([bytes], { type: "image/png" }), "proof.png");
+    const res = await fetch(`${base}/api/orders/payment-proof`, { method: "POST", body: form });
+    return { status: res.status, body: await res.json() };
+  };
+  const admin = async (path, body, headers = { cookie }) => {
+    const res = await fetch(`${base}/api/admin${path}`, { method: body ? "POST" : "GET", headers: { ...headers, "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+    return { status: res.status, body: await res.json() };
+  };
+
+  const order = await place();
+  assert.equal((await send(order.orderNumber, { phone: "03009999999" })).status, 404); // someone else's order
+  assert.equal((await send(order.orderNumber, { field: "phone[$ne]", phone: "x" })).status, 400);
+  assert.equal((await send(order.orderNumber, { bytes: Buffer.from("not an image at all") })).status, 400);
+  assert.equal((await send((await place("cod")).orderNumber)).status, 409);
+
+  const sent = await send(order.orderNumber);
+  assert.equal(sent.status, 201);
+  assert.deepEqual([sent.body.order.paymentStatus, sent.body.order.status, sent.body.order.proof], ["pending", "pending", { status: "review", reason: "", left: 2 }]);
+  assert.ok((await admin("/orders?payment=review")).body.orders.some((o) => o.id === order.id));
+
+  const review = `/orders/${order.id}/payment-review`;
+  assert.equal((await admin(review, { approve: true }, {})).status, 401);
+  assert.equal((await admin(review, { approve: false })).status, 400); // a reason is needed
+  const rejected = (await admin(review, { approve: false, reason: "Amount doesn't match" })).body.order;
+  assert.deepEqual([rejected.paymentStatus, rejected.proof.status, rejected.proof.reason], ["pending", "rejected", "Amount doesn't match"]);
+  assert.equal((await admin(review, { approve: true })).status, 409); // already answered
+
+  assert.equal((await send(order.orderNumber)).body.order.proof.status, "review");
+  const approved = (await admin(review, { approve: true })).body.order;
+  assert.deepEqual([approved.paymentStatus, approved.status, approved.proof.status], ["paid", "confirmed", "none"]);
+  assert.equal(approved.statusHistory.at(-1).note, "Payment received");
+  assert.equal((await send(order.orderNumber)).status, 409); // already paid
+
+  // the same image on another order is pointed out, and only three uploads are accepted
+  const other = await place();
+  const codes = [];
+  for (let i = 0; i < 4; i++) codes.push((await send(other.orderNumber)).status);
+  assert.deepEqual(codes, [201, 201, 201, 409]);
+  assert.equal(await PaymentScreenshot.countDocuments({ order: other.id }), 3);
+  const { screenshots } = (await admin(`/orders/${other.id}/screenshots`)).body;
+  assert.equal(screenshots[0].from, "customer");
+  assert.equal(screenshots[0].usedOn, order.orderNumber);
 });

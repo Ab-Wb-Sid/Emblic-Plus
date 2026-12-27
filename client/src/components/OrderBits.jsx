@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { plainName } from "./ProductCard.jsx";
 import Bottles from "./Bottles.jsx";
-import { useShop } from "../context/ShopContext.jsx";
+import PaymentProof, { needsProof } from "./PaymentProof.jsx";
 import { money, fmtDate } from "../utils.js";
 
 const LABEL = { pending: "Pending", confirmed: "Confirmed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" };
@@ -48,16 +49,7 @@ function Timeline({ order }) {
   );
 }
 
-/** Transfers are matched by hand: the customer sends the screenshot on WhatsApp and staff attach it to the order. */
-function SendProof({ order, className = "" }) {
-  const { settings } = useShop();
-  if (!settings.whatsapp || order.paymentMethod !== "bank" || order.paymentStatus === "paid" || order.status === "cancelled") return null;
-  const text = `Hi Emblic Plus! I have paid ${money(order.total)} for order ${order.orderNumber}. Here is my payment screenshot:`;
-  return <a className={`btn ${className}`} href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Send payment screenshot</a>;
-}
-
 function BankBox({ order, bank }) {
-  const { settings } = useShop();
   const rows = BANK_ROWS.filter(([k]) => bank[k]);
   return (
     <section className="bank" aria-label="Payment details">
@@ -70,13 +62,15 @@ function BankBox({ order, bank }) {
           </dl>
         </>
       ) : <h3>We'll give you the account details when we call to confirm.</h3>}
-      <p>{rows.length > 0 ? "Write your order number" : <>Use <strong>{order.orderNumber}</strong></>} as the payment reference.{settings.whatsapp && " Then send us your payment screenshot on WhatsApp."} Your order ships once payment is confirmed.</p>
-      <SendProof order={order} className="btn--lime bank__send" />
+      <p>{rows.length > 0 ? "Write your order number" : <>Use <strong>{order.orderNumber}</strong></>} as the payment reference, then upload your payment screenshot below. Your order ships once we've checked the payment.</p>
     </section>
   );
 }
 
-export function OrderCard({ order, bank, as: Heading = "h2" }) {
+/** `onChange` hears about an order that changed here, for pages that keep their own copy. */
+export function OrderCard({ order: given, bank, as: Heading = "h2", onChange }) {
+  const [sent, setSent] = useState(null); // the order as it is after sending a screenshot
+  const order = sent || given;
   return (
     <article className="order">
       <header className="order__head">
@@ -84,16 +78,16 @@ export function OrderCard({ order, bank, as: Heading = "h2" }) {
         <p>{fmtDate(order.createdAt)}</p>
       </header>
       {bank && <BankBox order={order} bank={bank} />}
+      {needsProof(order) && <PaymentProof order={order} onSent={(o) => { setSent(o); onChange?.(o); }} />}
       <div className="order__body">
         <Timeline order={order} />
         <Minis lines={order.items.map((i) => ({ ...i, total: i.price * i.qty }))} />
         {order.discount > 0 && <p className="order__row"><span>Discount{order.couponCode ? ` (${order.couponCode})` : ""}</span><span>−{money(order.discount)}</span></p>}
         {order.shippingFee >= 0 && <p className="order__row"><span>Shipping</span><span>{order.shippingFee ? money(order.shippingFee) : "Free"}</span></p>}
         <p className="order__foot">
-          <span>{order.paymentMethod === "cod" ? "Cash on delivery" : "Bank or wallet transfer"}, {order.paymentStatus === "paid" ? "payment received" : order.paymentMethod === "cod" ? "pay on delivery" : "waiting for payment"}</span>
+          <span>{order.paymentMethod === "cod" ? "Cash on delivery" : "Bank or wallet transfer"}, {order.paymentStatus === "paid" ? "payment received" : order.paymentMethod === "cod" ? "pay on delivery" : order.proof?.status === "review" ? "checking your payment" : "waiting for payment"}</span>
           <strong>{money(order.total)}</strong>
         </p>
-        {!bank && <SendProof order={order} className="btn--line btn--sm order__send" />}
       </div>
     </article>
   );

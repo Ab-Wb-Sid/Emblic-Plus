@@ -91,13 +91,19 @@
 .bank dd { font-size: 21px; font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: all; }
 .bank .bank__ref { color: var(--lime); }
 .bank .bank__ref dt { color: inherit; }
-.bank + .order__body .steps { border-top: 0; }
+.bank + .order__body .steps, .proof + .order__body .steps { border-top: 0; }
 .bank h3 + p { margin-top: 12px; }
-.bank__send { margin-top: 20px; }
-.order__send { margin-top: 18px; }
+.proof { display: grid; gap: 14px; padding: 22px 28px; background: var(--mist); border: 1px solid var(--line); border-width: 1px 0; }
+.proof h4 { font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
+.proof__row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+.proof__row input:focus-visible + label { outline: 2px solid var(--green); outline-offset: 3px; }
+.proof__row label { cursor: pointer; }
+.proof__pick { display: flex; gap: 18px; align-items: flex-start; }
+.proof__pick img { width: 110px; max-height: 200px; object-fit: contain; object-position: top; background: #fff; }
+.proof__pick div { display: grid; gap: 10px; justify-items: start; }
 @container (max-width: 480px) {
   .bank dl div { grid-template-columns: 1fr; }
-  .order__head, .bank { padding-inline: 16px; }
+  .order__head, .bank, .proof { padding-inline: 16px; }
   .order__head { padding-block: 20px; }
   .order__body { padding: 0 16px 20px; }
 }

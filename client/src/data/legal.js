@@ -38,6 +38,7 @@ export function getLegal(doc, ctx) {
             P("We collect only what we need to run the shop:"),
             UL([
               "**When you place an order:** your name, mobile number, delivery address, city, postal code (optional), email (optional), any delivery notes you write, the items you ordered and your chosen payment method.",
+              "**When you upload a payment screenshot:** the image and anything visible in it, such as your account name or number. Only our staff can open it, and we use it only to check your payment.",
               "**When you create an account:** your name, email address, password, and optionally your phone number and a saved address. Your password is stored in scrambled (hashed) form, so we cannot read it.",
               "**When you subscribe to our newsletter:** your email address.",
               "**When you write a review:** your rating, your comment and your account name.",
@@ -75,7 +76,7 @@ export function getLegal(doc, ctx) {
             P("We do not sell your personal information. We share it only with people who need it to serve you:"),
             UL([
               "**Delivery partners:** your name, phone number and address, so they can deliver your parcel.",
-              "**Service providers:** companies that host this website and store its data (such as cloud hosting and database providers). They may process data on servers outside Pakistan.",
+              "**Service providers:** companies that host this website and store its data (such as cloud hosting, database and image storage providers). They may process data on servers outside Pakistan.",
               "**Payment providers:** if you pay by bank transfer, JazzCash or Easypaisa, that payment happens through your bank or wallet, and we see only the details needed to match the payment to your order.",
               "**Authorities:** where the law requires it, or to protect our rights and prevent fraud.",
             ]),
@@ -84,7 +85,7 @@ export function getLegal(doc, ctx) {
         {
           id: "keep", title: "How long we keep it",
           blocks: [UL([
-            "**Order records:** as long as needed for accounting, tax and legal purposes, and to handle returns and complaints.",
+            "**Order records, including payment screenshots:** as long as needed for accounting, tax and legal purposes, and to handle returns and complaints.",
             "**Account details:** until you ask us to delete your account.",
             "**Newsletter email:** until you unsubscribe.",
           ])],
@@ -158,7 +159,7 @@ export function getLegal(doc, ctx) {
           blocks: [
             UL([
               "**Cash on Delivery:** you pay the courier when the parcel arrives.",
-              "**Bank transfer, JazzCash or Easypaisa:** the account details are shown after you place your order. Your order ships once we have confirmed your payment.",
+              "**Bank transfer, JazzCash or Easypaisa:** the account details are shown after you place your order. You can upload your payment screenshot on the order page. A screenshot alone is not proof of payment: your order ships once we have confirmed that the money arrived.",
             ]),
             P("We do not collect card details on this website."),
           ],

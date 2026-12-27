@@ -96,6 +96,10 @@ export const orderStatusSchema = z.object({
   note: z.string().trim().max(200).optional().default("")
 });
 
+export const paymentReviewSchema = z
+  .object({ approve: z.boolean(), reason: z.string().trim().max(200).optional().default("") })
+  .refine((v) => v.approve || v.reason, { path: ["reason"], message: "Write a short reason so the customer knows what to fix" });
+
 export const couponSchema = z.object({
   code: z.string().trim().min(3).max(30).transform((s) => s.toUpperCase()),
   type: z.enum(["percent", "fixed"]).default("percent"),

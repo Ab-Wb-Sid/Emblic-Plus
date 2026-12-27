@@ -47,7 +47,7 @@ Scrolling tips the bottle. Once it has tipped, the oil pours by itself, runs dow
 
 **For staff**
 - Overview: revenue, 14-day chart, pending orders, units sold, low stock
-- Orders: search, filters, status steps with notes, private payment screenshots, printable invoice
+- Orders: search, filters, status steps with notes, payment screenshots from customers to approve or reject, printable invoice
 - Products: add, edit, hide, image uploads, stock and sale prices
 - Coupons, review approval, customers, shipping rules, bank details and subscriber export
 
@@ -165,6 +165,7 @@ All paths start with `/api`.
 | POST | `/orders` | Place an order |
 | GET | `/orders/track` | Track by `orderNumber` and `phone` |
 | GET | `/orders/mine` | Signed-in customer's orders |
+| POST | `/orders/payment-proof` | Send a payment screenshot for staff to check |
 | POST | `/auth/register`, `/auth/login`, `/auth/logout` | Account sessions |
 | GET | `/auth/me` | Current customer |
 | PATCH | `/auth/profile` | Update details and address |
@@ -187,6 +188,7 @@ These start with `/api/admin` and need an admin session.
 | `/products`, `/upload` | Products and images |
 | `/orders`, `/orders/:id` | Orders and status changes |
 | `/orders/:id/screenshots`, `/screenshots/:id` | Payment screenshots |
+| `/orders/:id/payment-review` | Approve or reject a customer's screenshot |
 | `/coupons` | Discount codes |
 | `/reviews` | Review approval |
 | `/customers` | Customer list |

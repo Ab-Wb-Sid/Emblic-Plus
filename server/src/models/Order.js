@@ -15,6 +15,9 @@ const itemSchema = new mongoose.Schema(
 
 export const ORDER_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
 
+/** How many screenshots a customer can send for one order. */
+export const MAX_CUSTOMER_PROOFS = 3;
+
 const orderSchema = new mongoose.Schema(
   {
     orderNumber: { type: String, unique: true, index: true },
@@ -29,6 +32,10 @@ const orderSchema = new mongoose.Schema(
     shipping: { address: String, city: String, postal: String, notes: String },
     paymentMethod: { type: String, enum: ["cod", "bank"], default: "cod" },
     paymentStatus: { type: String, enum: ["pending", "paid"], default: "pending" },
+    // a screenshot the customer sent: it never marks the order paid, staff check the money arrived first
+    proofStatus: { type: String, enum: ["none", "review", "rejected"], default: "none", index: true },
+    proofReason: { type: String, default: "" }, // why it was rejected, shown to the customer
+    proofUploads: { type: Number, default: 0 },
     status: { type: String, enum: ORDER_STATUSES, default: "pending", index: true },
     statusHistory: [
       { status: String, at: { type: Date, default: Date.now }, note: String, _id: false }

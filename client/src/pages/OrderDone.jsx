@@ -17,7 +17,7 @@ function threadPath(w, h) {
     + ` c0 ${k} ${k - r} ${r} ${-r} ${r} H0`;
 }
 
-function Done({ order, bank }) {
+function Done({ order, bank, onChange }) {
   const root = useRef(null);
   const title = useRef(null);
   useTitleReveal(title);
@@ -52,7 +52,7 @@ function Done({ order, bank }) {
           <p className="lead">Your order <strong>{order.orderNumber}</strong> for <strong>{money(order.total)}</strong> has been received. We'll call <strong>{order.customer.phone}</strong> to confirm, then ship to {order.shipping.city} within 2 to 4 working days.</p>
           <p>Keep your order number. You can follow your delivery any time under <Link to={`/track?orderNumber=${order.orderNumber}`} className="link">Track order</Link>.</p>
         </div>
-        <OrderCard order={order} bank={bank} />
+        <OrderCard order={order} bank={bank} onChange={onChange} />
         <Link to="/shop" className="btn">Continue shopping</Link>
       </div>
     </div>
@@ -63,5 +63,7 @@ export default function OrderDone() {
   useSeo("Order placed", undefined, { noindex: true });
   const { state } = useLocation();
   if (!state?.order) return <Navigate to="/track" replace />; // page was refreshed: the details are in "Track order"
-  return <Done order={state.order} bank={state.bank} />;
+  // keeps the sent screenshot after a refresh; a router navigation would jump back to the top of the page
+  const remember = (order) => window.history.replaceState({ ...window.history.state, usr: { ...state, order } }, "");
+  return <Done order={state.order} bank={state.bank} onChange={remember} />;
 }

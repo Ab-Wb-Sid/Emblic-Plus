@@ -15,6 +15,7 @@ const ICONS = {
   delivered: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
   cancelled: "M6 6l12 12M18 6L6 18",
   payment: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
+  search: "M20 20l-4.2-4.2M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
   view: "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
   print: "M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z",
   back: "M19 12H5M11 6l-6 6 6 6",
@@ -25,6 +26,7 @@ function NextStep({ order: o, onMoved, onError }) {
   const [busy, setBusy] = useState(false);
   const next = nextStep(o.status);
   if (!next) return null;
+  if (o.proof?.status === "review") return <Link className="btn btn--sm btn--soft" to={`/orders/${o.id}`}><Icon d={ICONS.search} />Check payment</Link>;
   if (next === "confirmed" && o.paymentMethod === "bank" && o.paymentStatus !== "paid") return <Link className="btn btn--sm btn--soft" to={`/orders/${o.id}`}><Icon d={ICONS.payment} />Add payment</Link>;
   const move = async () => {
     if (!window.confirm(`Move ${o.orderNumber} to ${next}? The customer will see this${next === "shipped" && o.customer.email ? " and get an email" : ""}.`)) return;
@@ -50,19 +52,27 @@ export function Orders() {
 
   const setParam = (k, v) => { const n = { ...p, page: 1 }; v ? (n[k] = v) : delete n[k]; setSp(n); };
 
+  // "Payments to check" sits in the same row as the statuses, so only one of them is on at a time
+  const tab = p.payment === "review" ? "review" : p.status || "";
+  const setTab = (t) => {
+    const { status, payment, ...n } = p;
+    setSp({ ...n, page: 1, ...(t === "review" ? { payment: t } : { ...(t && { status: t }), ...(payment && payment !== "review" && { payment }) }) });
+  };
+
   return (
     <>
       <PageHead title="Orders" />
       <Card>
         <div className="filters" role="group" aria-label="Order status">
-          {["", ...STATUSES].map((s) => <button key={s} className={`pill cap ${(p.status || "") === s ? "is-active" : ""}`} aria-pressed={(p.status || "") === s} onClick={() => setParam("status", s)}>{s || "All orders"}</button>)}
+          {["", ...STATUSES].map((s) => <button key={s} className={`pill cap ${tab === s ? "is-active" : ""}`} aria-pressed={tab === s} onClick={() => setTab(s)}>{s || "All orders"}</button>)}
+          <button className={`pill ${tab === "review" ? "is-active" : ""}`} aria-pressed={tab === "review"} onClick={() => setTab("review")}>Payments to check</button>
         </div>
         <div className="filters">
           <form onSubmit={(e) => { e.preventDefault(); setParam("q", q.trim()); }}>
             <input type="search" aria-label="Search orders" placeholder="Order number, name, phone" value={q} onChange={(e) => setQ(e.target.value)} />
           </form>
           <select aria-label="Payment" value={p.payment || ""} onChange={(e) => setParam("payment", e.target.value)}>
-            <option value="">Any payment</option><option value="pending">Unpaid</option><option value="paid">Paid</option>
+            <option value="">Any payment</option><option value="pending">Unpaid</option><option value="paid">Paid</option><option value="review">To check</option>
           </select>
           <label className="inline">From<input type="date" value={p.from || ""} onChange={(e) => setParam("from", e.target.value)} /></label>
           <label className="inline">To<input type="date" value={p.to || ""} onChange={(e) => setParam("to", e.target.value)} /></label>
@@ -79,7 +89,7 @@ export function Orders() {
                   <td data-l="Customer">{o.customer.firstName} {o.customer.lastName}<br /><small className="muted">{o.customer.phone}</small></td>
                   <td data-l="City">{o.shipping.city}</td>
                   <td data-l="Total">{money(o.total)}</td>
-                  <td data-l="Payment">{o.paymentMethod === "cod" ? "COD" : "Transfer"}, {o.paymentStatus === "paid" ? "paid" : "unpaid"}</td>
+                  <td data-l="Payment">{o.paymentMethod === "cod" ? "COD" : "Transfer"}, {o.paymentStatus === "paid" ? "paid" : o.proof?.status === "review" ? "to check" : o.proof?.status === "rejected" ? "rejected" : "unpaid"}</td>
                   <td data-l="Status"><Status s={o.status} /></td>
                   <td className="acts acts--order"><NextStep order={o} onMoved={reload} onError={setMoveError} /><Link className="iconbtn" to={`/orders/${o.id}`} aria-label={`Open ${o.orderNumber}`} title="Open order"><Icon d={ICONS.view} /></Link></td>
                 </tr>

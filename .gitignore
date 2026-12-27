@@ -3,4 +3,5 @@ dist
 .env
 server/uploads/*
 !server/uploads/.gitkeep
+server/private-uploads
 .DS_Store

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, imgSrc, money } from "../api.js";
-import { Card, Err, PageHead, useLoad } from "../components/ui.jsx";
+import { Card, Err, Icon, PageHead, useLoad } from "../components/ui.jsx";
 
 export function Products() {
   const { data, error, reload } = useLoad(() => api.get("/products"));
@@ -32,7 +32,6 @@ export function Products() {
   );
 }
 
-const Icon = ({ d }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 const BLANK = { name: "", slug: "", size: "", category: "single", price: "", oldPrice: "", stock: 0, tag: "", short: "", description: "", detailsText: "", images: [], isActive: true, sortOrder: 0 };
 

@@ -24,7 +24,15 @@ export const api = {
   put: (p, body) => request(p, { method: "PUT", body }),
   patch: (p, body) => request(p, { method: "PATCH", body }),
   del: (p) => request(p, { method: "DELETE" }),
-  upload: (file) => { const f = new FormData(); f.append("image", file); return request("/upload", { method: "POST", form: f }); }
+  upload: (file) => { const f = new FormData(); f.append("image", file); return request("/upload", { method: "POST", form: f }); },
+  addScreenshot: (orderId, file, confirm) => {
+    const f = new FormData();
+    f.append("image", file);
+    f.append("confirm", String(confirm));
+    return request(`/orders/${orderId}/screenshots`, { method: "POST", form: f });
+  },
+  /** Works only for a logged-in admin: the server sends them on to a private link that soon expires. */
+  screenshotUrl: (id) => `${API_BASE}/api/admin/screenshots/${id}/image`
 };
 
 export const money = (n) => `PKR ${Math.round(n || 0).toLocaleString("en-PK")}`;

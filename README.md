@@ -47,7 +47,7 @@ Scrolling tips the bottle. Once it has tipped, the oil pours by itself, runs dow
 
 **For staff**
 - Overview: revenue, 14-day chart, pending orders, units sold, low stock
-- Orders: search, filters, status steps with notes, payment status, printable invoice
+- Orders: search, filters, status steps with notes, private payment screenshots, printable invoice
 - Products: add, edit, hide, image uploads, stock and sale prices
 - Coupons, review approval, customers, shipping rules, bank details and subscriber export
 
@@ -119,7 +119,7 @@ Everything goes in `server/.env`. [`server/.env.example`](server/.env.example) l
 | `SHOP_URL` | Production | Shop address used in emails and the sitemap |
 | `COOKIE_SAMESITE`, `COOKIE_SECURE` | Production | Use `lax` and `true` over HTTPS |
 | `SMTP_*`, `MAIL_FROM` | Optional | Order and account emails |
-| `CLOUDINARY_*` | Optional | Image hosting. Without it, uploads are saved in `server/uploads/`. |
+| `CLOUDINARY_*` | In production | Product photos and private payment screenshots. Without it, they are saved in `server/uploads/` and `server/private-uploads/`. |
 | `BREVO_API_KEY`, `BREVO_LIST_ID` | Optional | Copies newsletter sign-ups to a Brevo list |
 
 Generate a secret with:
@@ -186,6 +186,7 @@ These start with `/api/admin` and need an admin session.
 | `/stats` | Overview figures |
 | `/products`, `/upload` | Products and images |
 | `/orders`, `/orders/:id` | Orders and status changes |
+| `/orders/:id/screenshots`, `/screenshots/:id` | Payment screenshots |
 | `/coupons` | Discount codes |
 | `/reviews` | Review approval |
 | `/customers` | Customer list |

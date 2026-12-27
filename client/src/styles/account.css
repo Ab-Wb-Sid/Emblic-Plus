@@ -93,6 +93,8 @@
 .bank .bank__ref dt { color: inherit; }
 .bank + .order__body .steps { border-top: 0; }
 .bank h3 + p { margin-top: 12px; }
+.bank__send { margin-top: 20px; }
+.order__send { margin-top: 18px; }
 @container (max-width: 480px) {
   .bank dl div { grid-template-columns: 1fr; }
   .order__head, .bank { padding-inline: 16px; }

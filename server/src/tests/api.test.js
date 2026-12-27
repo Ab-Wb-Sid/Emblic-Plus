@@ -39,6 +39,7 @@ before(async () => {
   if (skip) return;
   process.env.MONGODB_URI = URI;
   process.env.NODE_ENV = "test";
+  for (const k of ["CLOUD_NAME", "API_KEY", "API_SECRET"]) process.env[`CLOUDINARY_${k}`] = ""; // never touch the real account
   mongoose.set("strictQuery", true);
   await mongoose.connect(URI);
   await mongoose.connection.dropDatabase();
@@ -551,4 +552,66 @@ test("newsletter sign-up is copied to the Brevo list once, and a failure is retr
   } finally {
     globalThis.fetch = real; console.error = originalError; env.brevo.apiKey = ""; env.brevo.listId = 0;
   }
+});
+
+/* ---------------- payment screenshots ---------------- */
+test("admin: a payment screenshot marks the order paid, confirms it and stays private", { skip }, async () => {
+  const PaymentScreenshot = (await import("../models/PaymentScreenshot.js")).default;
+  await Product.create({ slug: "proof-oil", name: "Proof Oil", category: "single", price: 1000, stock: 20 });
+  const place = async () => (await browser()("/api/orders", { method: "POST", body: orderOf([{ slug: "proof-oil", qty: 1 }], { paymentMethod: "bank" }) })).body.order;
+
+  const login = await fetch(`${base}/api/admin/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "admin@test.pk", password: "AdminPass123" }) });
+  const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40, 7)]);
+  const attach = (id, { bytes = png, type = "image/png", confirm = "true", headers = { cookie } } = {}) => {
+    const form = new FormData();
+    form.append("image", new Blob([bytes], { type }), "proof.png");
+    form.append("confirm", confirm);
+    return fetch(`${base}/api/admin/orders/${id}/screenshots`, { method: "POST", headers, body: form });
+  };
+  const get = (path, headers = { cookie }) => fetch(base + path, { headers });
+
+  const order = await place();
+  assert.equal((await attach(order.id, { headers: {} })).status, 401);
+  assert.equal((await attach(order.id, { bytes: Buffer.from("<script>not an image</script>") })).status, 400);
+  assert.equal(await PaymentScreenshot.countDocuments(), 0);
+
+  const res = await attach(order.id);
+  assert.equal(res.status, 201);
+  const { order: updated, screenshot } = await res.json();
+  assert.equal(updated.paymentStatus, "paid");
+  assert.equal(updated.status, "confirmed");
+
+  // what the customer sees: the new status, never the screenshot
+  const seen = (await browser()(`/api/orders/track?orderNumber=${order.orderNumber}&phone=03001234567`)).body.order;
+  assert.equal(seen.status, "confirmed");
+  assert.equal(seen.paymentStatus, "paid");
+  assert.equal(seen.statusHistory.at(-1).note, "Payment received");
+  assert.ok(!JSON.stringify(seen).includes(screenshot.id));
+
+  const list = await (await get(`/api/admin/orders/${order.id}/screenshots`)).json();
+  assert.equal(list.screenshots.length, 1);
+  assert.deepEqual(Object.keys(list.screenshots[0]).sort(), ["createdAt", "id", "size"]);
+  assert.ok(JSON.stringify(await PaymentScreenshot.findById(screenshot.id).lean()).length < 1000, "the database holds a reference, not the image");
+  const image = await get(`/api/admin/screenshots/${screenshot.id}/image`);
+  assert.equal(image.headers.get("content-type"), "image/png");
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
+  assert.equal((await get(`/api/admin/screenshots/${screenshot.id}/image`, {})).status, 401);
+
+  // a second one never moves an order backwards or adds a second "confirmed"
+  const again = (await (await attach(order.id)).json()).order;
+  assert.equal(again.statusHistory.filter((h) => h.status === "confirmed").length, 1);
+
+  // without "confirm" only the payment changes
+  const other = await place();
+  const paidOnly = (await (await attach(other.id, { confirm: "false" })).json()).order;
+  assert.equal(paidOnly.status, "pending");
+  assert.equal(paidOnly.paymentStatus, "paid");
+
+  const gone = await fetch(`${base}/api/admin/screenshots/${screenshot.id}`, { method: "DELETE", headers: { cookie } });
+  assert.equal(gone.status, 200);
+  assert.equal((await get(`/api/admin/screenshots/${screenshot.id}/image`)).status, 404);
+
+  await fetch(`${base}/api/admin/orders/${other.id}`, { method: "PATCH", headers: { cookie, "Content-Type": "application/json" }, body: JSON.stringify({ status: "cancelled" }) });
+  assert.equal((await attach(other.id)).status, 409);
 });

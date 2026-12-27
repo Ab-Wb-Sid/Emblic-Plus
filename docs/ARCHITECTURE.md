@@ -70,11 +70,11 @@ server/src/
   config/           env.js (typed environment variables), db.js (Mongoose connection)
   routes/           public.js (/api/*) and admin.js (/api/admin/*)
   middleware/       auth, validate, rateLimit, upload, errorHandler
-  controllers/      auth, products, cart, orders, reviews, misc, admin
+  controllers/      auth, products, cart, orders, reviews, payments, misc, admin
   services/         quote.js (priced cart from database prices), mailer.js (the only SMTP code),
                     emailTemplates.js (order to subject/text/html), orderEmails.js (confirmation and shipped)
   utils/            pricing.js (totals), schemas.js (Zod), ApiError, asyncHandler, dto
-  models/           User, Product, Order, Coupon, Review, Subscriber, Settings, Counter
+  models/           User, Product, Order, PaymentScreenshot, Coupon, Review, Subscriber, Settings, Counter
   seed/             seed.js: products, coupons, settings and the first admin
   tests/            pricing.test.js, emailTemplates.test.js, api.test.js (run with node --test)
 ```
@@ -107,6 +107,7 @@ erDiagram
     USER ||--o{ ORDER : places
     USER ||--o{ REVIEW : writes
     PRODUCT ||--o{ REVIEW : receives
+    ORDER ||--o{ PAYMENT_SCREENSHOT : "proved by"
     PRODUCT ||--o{ ORDER_ITEM : "sold as"
     ORDER ||--|{ ORDER_ITEM : contains
     COUPON ||--o{ ORDER : "applied to"
@@ -118,6 +119,7 @@ erDiagram
 | **Product** | slug, name, size, category, price, oldPrice, images, stock, isActive, rating average and count |
 | **Order** | order number, optional user (guests can order), items with **price at time of purchase**, customer and shipping details, payment method and status, order status with history, subtotal, discount, shipping fee, total |
 | **Coupon** | code, percent or fixed, minimum subtotal, expiry, usage limit, used count, active flag |
+| **PaymentScreenshot** | order, orderNumber, where the image is stored, who attached it. The image itself is in private storage, see 7.5. |
 | **Review** | product, user, rating, comment, moderation status (pending, approved, rejected) |
 | **Subscriber** | unique email for the newsletter |
 | **Settings** | single document: shipping fee, free-shipping threshold, bank details, store contact info |
@@ -157,6 +159,8 @@ Vite proxies `/api` and `/uploads` to the server, so the browser sees a single o
 ### 7.5 Image storage
 Uploads go to Cloudinary when its credentials are set, otherwise to `server/uploads/`. Free hosts erase local disks on redeploy, so use Cloudinary in production.
 
+Payment screenshots show bank details, so they are kept apart (`services/privateImages.js`). In Cloudinary they go to the `payment-screenshots` folder as "authenticated" images, which can't be opened by their plain address. `GET /api/admin/screenshots/:id/image` checks the admin login and redirects to a signed link that expires after 5 minutes. Without Cloudinary they are saved in `server/private-uploads/`, which is never served directly.
+
 ### 7.6 Order emails are optional and never block an order
 Customers who leave an email address get a confirmation when the order is placed and a "shipped" email when an admin moves it to `shipped`. `services/mailer.js` is the only code that talks to SMTP. It never throws, and the controllers do not wait for it, so a mail outage cannot fail an order or a status change. With no `SMTP_*` settings the emails are skipped. The "shipped" email is sent only on a real change of status, never when an order is saved again. The tracking link in an email holds the order number only; the customer types their phone number on the Track page, which pre-fills the order number from `?orderNumber=`. See [decision 0005](./decisions/0005-fire-and-forget-order-emails.md).
 
@@ -192,6 +196,7 @@ All endpoints are JSON. Public routes are mounted at `/api`, admin routes at `/a
 | Products | CRUD on `/api/admin/products`, `POST /api/admin/upload` |
 | Orders | `GET /api/admin/orders`, `GET /:id`, `PATCH /:id` (status) |
 | Coupons | CRUD on `/api/admin/coupons` |
+| Payment screenshots | `GET` / `POST /api/admin/orders/:id/screenshots`, `GET /api/admin/screenshots/:id/image`, `DELETE /api/admin/screenshots/:id` |
 | Reviews | `GET`, `PATCH /:id` (moderate), `DELETE /:id` |
 | Customers | `GET /api/admin/customers` |
 | Settings | `GET`, `PUT /api/admin/settings` |

@@ -14,6 +14,7 @@ import { ApiError, badRequest, conflict, notFound } from "../utils/ApiError.js";
 import { toOrderDTO, escapeRegex, clampInt } from "../utils/dto.js";
 import { UPLOAD_DIR } from "../utils/paths.js";
 import { recomputeRating } from "./reviews.controller.js";
+import { uploadToCloudinary } from "../services/cloudinary.js";
 import { sendOrderShippedEmail } from "../services/orderEmails.js";
 
 const paged = (req, def = 20) => {
@@ -264,11 +265,7 @@ export const uploadImage = asyncHandler(async (req, res) => {
   if (!req.file) throw badRequest("Choose an image to upload");
 
   if (env.hasCloudinary) {
-    const { v2: cloudinary } = await import("cloudinary");
-    cloudinary.config({ cloud_name: env.cloudinary.cloudName, api_key: env.cloudinary.apiKey, api_secret: env.cloudinary.apiSecret });
-    const result = await new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream({ folder: "emblic-plus", resource_type: "image" }, (err, r) => (err ? reject(err) : resolve(r))).end(req.file.buffer);
-    });
+    const result = await uploadToCloudinary(req.file.buffer, { folder: "emblic-plus" });
     return res.status(201).json({ url: result.secure_url });
   }
 

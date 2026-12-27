@@ -6,14 +6,9 @@ import { Card, Err, useLoad } from "./ui.jsx";
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 function Shot({ shot, onRemoved }) {
-  const [url, setUrl] = useState("");
+  const [broken, setBroken] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    let live = true;
-    let made = "";
-    api.screenshot(shot.id).then((blob) => { if (live) setUrl(made = URL.createObjectURL(blob)); }).catch((e) => live && setError(e.message));
-    return () => { live = false; if (made) URL.revokeObjectURL(made); };
-  }, [shot.id]);
+  const url = api.screenshotUrl(shot.id);
 
   const remove = async () => {
     if (!window.confirm("Remove this screenshot? The payment status stays as it is.")) return;
@@ -22,8 +17,8 @@ function Shot({ shot, onRemoved }) {
 
   return (
     <li>
-      {url ? <a href={url} target="_blank" rel="noreferrer" aria-label={`Open payment screenshot from ${fmt(shot.createdAt)}`}><img src={url} alt="" /></a> : <span className="shots__wait">{error ? "" : "Loading…"}</span>}
-      <div><small className="muted">Added {fmt(shot.createdAt)}</small><button className="textbtn" onClick={remove}>Remove</button><Err>{error}</Err></div>
+      <a href={url} target="_blank" rel="noreferrer" tabIndex="-1" aria-hidden="true">{broken ? <span className="shots__none">No preview</span> : <img src={url} alt="" onError={() => setBroken(true)} />}</a>
+      <div><small className="muted">Added {fmt(shot.createdAt)}</small><a className="textbtn" href={url} target="_blank" rel="noreferrer">Open screenshot</a><button className="textbtn" onClick={remove}>Remove</button><Err>{error}</Err></div>
     </li>
   );
 }

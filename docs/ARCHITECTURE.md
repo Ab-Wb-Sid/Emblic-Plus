@@ -119,7 +119,7 @@ erDiagram
 | **Product** | slug, name, size, category, price, oldPrice, images, stock, isActive, rating average and count |
 | **Order** | order number, optional user (guests can order), items with **price at time of purchase**, customer and shipping details, payment method and status, order status with history, subtotal, discount, shipping fee, total |
 | **Coupon** | code, percent or fixed, minimum subtotal, expiry, usage limit, used count, active flag |
-| **PaymentScreenshot** | order, orderNumber, the image itself, type, who attached it. Read only through the admin API. |
+| **PaymentScreenshot** | order, orderNumber, where the image is stored, who attached it. The image itself is in private storage, see 7.5. |
 | **Review** | product, user, rating, comment, moderation status (pending, approved, rejected) |
 | **Subscriber** | unique email for the newsletter |
 | **Settings** | single document: shipping fee, free-shipping threshold, bank details, store contact info |
@@ -158,6 +158,8 @@ Vite proxies `/api` and `/uploads` to the server, so the browser sees a single o
 
 ### 7.5 Image storage
 Uploads go to Cloudinary when its credentials are set, otherwise to `server/uploads/`. Free hosts erase local disks on redeploy, so use Cloudinary in production.
+
+Payment screenshots show bank details, so they are kept apart (`services/privateImages.js`). In Cloudinary they go to the `payment-screenshots` folder as "authenticated" images, which can't be opened by their plain address. `GET /api/admin/screenshots/:id/image` checks the admin login and redirects to a signed link that expires after 5 minutes. Without Cloudinary they are saved in `server/private-uploads/`, which is never served directly.
 
 ### 7.6 Order emails are optional and never block an order
 Customers who leave an email address get a confirmation when the order is placed and a "shipped" email when an admin moves it to `shipped`. `services/mailer.js` is the only code that talks to SMTP. It never throws, and the controllers do not wait for it, so a mail outage cannot fail an order or a status change. With no `SMTP_*` settings the emails are skipped. The "shipped" email is sent only on a real change of status, never when an order is saved again. The tracking link in an email holds the order number only; the customer types their phone number on the Track page, which pre-fills the order number from `?orderNumber=`. See [decision 0005](./decisions/0005-fire-and-forget-order-emails.md).

@@ -31,12 +31,8 @@ export const api = {
     f.append("confirm", String(confirm));
     return request(`/orders/${orderId}/screenshots`, { method: "POST", form: f });
   },
-  /** Screenshots are private, so they are fetched with the admin session instead of linked. */
-  screenshot: async (id) => {
-    const res = await fetch(`${API_BASE}/api/admin/screenshots/${id}/image`, { credentials: "include" });
-    if (!res.ok) throw new ApiError(res.status, "Couldn't load this screenshot.");
-    return res.blob();
-  }
+  /** Works only for a logged-in admin: the server sends them on to a private link that soon expires. */
+  screenshotUrl: (id) => `${API_BASE}/api/admin/screenshots/${id}/image`
 };
 
 export const money = (n) => `PKR ${Math.round(n || 0).toLocaleString("en-PK")}`;

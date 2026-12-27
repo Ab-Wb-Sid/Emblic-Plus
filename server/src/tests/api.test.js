@@ -39,6 +39,7 @@ before(async () => {
   if (skip) return;
   process.env.MONGODB_URI = URI;
   process.env.NODE_ENV = "test";
+  for (const k of ["CLOUD_NAME", "API_KEY", "API_SECRET"]) process.env[`CLOUDINARY_${k}`] = ""; // never touch the real account
   mongoose.set("strictQuery", true);
   await mongoose.connect(URI);
   await mongoose.connection.dropDatabase();
@@ -590,7 +591,8 @@ test("admin: a payment screenshot marks the order paid, confirms it and stays pr
 
   const list = await (await get(`/api/admin/orders/${order.id}/screenshots`)).json();
   assert.equal(list.screenshots.length, 1);
-  assert.equal(list.screenshots[0].image, undefined);
+  assert.deepEqual(Object.keys(list.screenshots[0]).sort(), ["createdAt", "id", "size"]);
+  assert.ok(JSON.stringify(await PaymentScreenshot.findById(screenshot.id).lean()).length < 1000, "the database holds a reference, not the image");
   const image = await get(`/api/admin/screenshots/${screenshot.id}/image`);
   assert.equal(image.headers.get("content-type"), "image/png");
   assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);

@@ -17,7 +17,7 @@ const ramp = (n, from, to) => clamp((n - from) / (to - from), 0, 1);
 const easeInOut = gsap.parseEase("power2.inOut");
 
 /** What the oil does by itself after the bottle has tipped. Seconds: [start, end]. */
-const POUR = { fall: [0, 0.7], run: [0.66, 8], thin: [4.6, 6.8], stop: [6.6, 7.4], drips: [7.5, 8.1, 8.9], soak: [10, 16.5], end: 16.6 };
+const POUR = { fall: [0, 0.7], run: [0.66, 8], thin: [4.6, 6.8], stop: [6.6, 7.4], drips: [7.5, 8.1, 8.9], soak: [6, 12.5], end: 12.6 };
 
 /**
  * Hero + "Start at the scalp": the bottle stands in for the "l" of Emblic, tips over,

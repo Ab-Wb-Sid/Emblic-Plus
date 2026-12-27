@@ -6,7 +6,7 @@ Online shop and admin dashboard for **Emblic Plus**, an amla hair oil brand in P
 
 ![Scrolling the home page: the bottle tips over and oil pours down through the hair](docs/screenshots/pour.webp)
 
-The pour is driven by scrolling. Scroll down and the bottle tips, the oil falls and runs through her hair; scroll up and it goes back.
+Scrolling tips the bottle. Once it has tipped, the oil pours by itself and runs down through her hair.
 
 [Screenshots](#screenshots) · [Features](#features) · [Tech stack](#tech-stack) · [Run it locally](#run-it-locally) · [Environment variables](#environment-variables) · [API](#api) · [Tests](#tests) · [Deployment](#deployment)
 

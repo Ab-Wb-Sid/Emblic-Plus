@@ -12,16 +12,19 @@ const BOTTLE = { ratio: 142 / 600, axis: 0.5, neck: (300 - 79) / 600 };
 const POINTS = [["100% natural", "No harmful chemicals"], ["Gentle on the scalp", "Safe for daily use"], ["All hair types", "Straight, wavy or curly"]];
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-/** 0..1 progress of `y` between two scroll positions. */
-const ramp = (y, from, to) => clamp((y - from) / (to - from), 0, 1);
+/** 0..1 progress of `n` between two points. */
+const ramp = (n, from, to) => clamp((n - from) / (to - from), 0, 1);
 const easeInOut = gsap.parseEase("power2.inOut");
+
+/** What the oil does by itself after the bottle has tipped. Seconds: [start, end]. */
+const POUR = { fall: [0, 0.7], run: [0.66, 8], thin: [4.6, 6.8], stop: [6.6, 7.4], drips: [7.5, 8.1, 8.9], end: 9.8 };
 
 /**
  * Hero + "Start at the scalp": the bottle stands in for the "l" of Emblic, tips over,
  * and pours oil across the section edge onto her hair.
  *
- * Scrolling is the only clock. Down moves the pour forward, up takes it back, and stopping stops it.
- * The scene sticks for a while once her head is in view (`hold`), so the oil can reach the ends of her hair.
+ * Scrolling only tips the bottle. The moment it is fully tipped the oil takes over and runs on its own clock:
+ * it plays once, never backwards, and the bottle stays tipped. It waits while the scene is off screen.
  */
 export default function Pour({ product }) {
   const { add } = useShop();
@@ -43,6 +46,9 @@ export default function Pour({ product }) {
     let vh = window.innerHeight;
     let vw = window.innerWidth;
     let y = null; // scroll distance being drawn; eases towards the real one
+    let tilt = 0;
+    let poured = false; // latched once the bottle has tipped
+    let time = 0; // seconds since then
     let gone = false;
 
     const measure = () => {
@@ -68,31 +74,40 @@ export default function Pour({ product }) {
       photo.style.objectPosition = `${crop.w < 1 ? (crop.x / (1 - crop.w)) * 100 : 50}% 0`;
       hair?.resize(a.width, a.height);
 
-      // where the scene sticks: her whole head on screen, with some of the falling oil above it
+      // the scene sticks briefly with her whole head on screen and some of the falling oil above it
       const stick = photoTop - clamp(vh - a.height, vh * 0.08, vh * 0.3);
-      const hold = reduced ? 0 : vh * 0.9;
+      const hold = reduced ? 0 : vh * 0.45;
       root.current.style.top = `${-stick}px`;
       track.current.style.height = `${box.height + hold}px`;
-      const land = Math.min(vh * 0.5, stick * 0.7);
-      geo = { turn, shift, h, land, stick, hold, end: stick + hold };
+      geo = { turn, shift, h, tipped: Math.min(vh * 0.32, stick * 0.45), end: stick + hold };
     };
 
     const render = () => {
-      const { turn, shift, h, land, hold, end } = geo;
-      const tilt = reduced ? 1 : easeInOut(ramp(y, vh * 0.01, land * 0.62));
-      const head = reduced ? 1 : ramp(y, land * 0.56, land) ** 1.6;
-      const oil = reduced ? 1 : ramp(y, land, end - hold * 0.1);
-      const thin = reduced ? 1 : 1 - ramp(y, end - hold * 0.4, end - hold * 0.12);
-      const tail = reduced ? 0 : ramp(y, end - hold * 0.22, end - hold * 0.02) ** 1.5;
-      const flow = y / 130; // the ripples travel with the scroll too
+      const { turn, shift, h } = geo;
       gsap.set(bottle, { rotation: tilt * turn, x: tilt * shift, y: -Math.min(1, tilt * 6) * h * 0.03 });
       shadow.style.opacity = Math.max(0, 1 - tilt * 5);
-      stream.draw(head, tail, thin, flow);
-      hair?.draw(oil * OIL_SECONDS, flow);
+      if (reduced) { // one still picture of the pour
+        stream.draw({ head: 1, tail: 0, thin: 1, drips: [], clock: 0 });
+        return hair?.draw(OIL_SECONDS + 0.6, 0);
+      }
+      stream.draw({
+        head: ramp(time, ...POUR.fall) ** 1.7,
+        tail: ramp(time, ...POUR.stop) ** 1.6,
+        thin: 1 - ramp(time, ...POUR.thin) ** 1.3,
+        drips: POUR.drips.map((at) => ramp(time, at, at + 0.75)),
+        clock: time
+      });
+      hair?.draw(ramp(time, ...POUR.run) * (OIL_SECONDS + 0.6), time);
     };
 
     const scrolled = () => clamp(-track.current.getBoundingClientRect().top, 0, geo.end);
-    const redraw = () => { measure(); y = scrolled(); render(); };
+    const tiltAt = (at) => easeInOut(ramp(at, vh * 0.01, geo.tipped));
+    const redraw = () => {
+      measure();
+      y = scrolled();
+      tilt = reduced || poured ? 1 : tiltAt(y);
+      render();
+    };
     redraw();
 
     const ro = new ResizeObserver(redraw);
@@ -115,10 +130,21 @@ export default function Pour({ product }) {
     }).catch(() => {}); // the plain photo stays
 
     const tick = (_, delta) => {
-      const goal = scrolled();
-      if (goal === y) return;
-      y += (goal - y) * (1 - Math.exp(-Math.min(delta, 60) / 70)); // takes the steps out of a mouse wheel
-      if (Math.abs(goal - y) < 0.3) y = goal;
+      const step = Math.min(delta, 60);
+      if (!poured) {
+        const goal = scrolled();
+        if (goal === y && tilt < 1) return;
+        y += (goal - y) * (1 - Math.exp(-step / 70)); // takes the steps out of a mouse wheel
+        if (Math.abs(goal - y) < 0.3) y = goal;
+        tilt = tiltAt(y);
+        if (tilt > 0.985) poured = true;
+        return render();
+      }
+      if (time >= POUR.end) return;
+      const box = track.current.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > vh) return;
+      tilt += (1 - tilt) * (1 - Math.exp(-step / 90));
+      time = Math.min(POUR.end, time + step / 1000);
       render();
     };
     if (!reduced) gsap.ticker.add(tick);

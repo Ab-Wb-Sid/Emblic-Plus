@@ -16,42 +16,65 @@ uniform sampler2D photo, map;
 uniform float oil, clock;
 uniform vec2 px;
 float lum(vec3 c){ return dot(c, vec3(.3,.59,.11)); }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y);
+}
+float thick(vec2 p){ return texture2D(map, p).g; }
 void main(){
   vec3 base = texture2D(photo, uv).rgb;
   vec3 m = texture2D(map, uv).rgb;
   float age = oil - m.r * ${OIL_SECONDS.toFixed(1)};
-  float body = m.g * smoothstep(0., .1, age);
+  float here = smoothstep(0., .12, age);
 
-  // how bright this fibre is next to its neighbours: keeps single hairs readable through the oil
-  float L = lum(base), mean = 0.;
+  // slow swells of thicker oil sliding down each strand
+  float swell = noise(vec2(uv.y * 15. - clock * .5, uv.x * 34.));
+  float depth = m.g * here * (.72 + .5 * swell);
+
+  // surface slope, from the strand's thickness at two widths: rounder than a single difference
+  vec2 e = px * 1.3, w = px * 2.6;
+  vec2 n = vec2(thick(uv + vec2(e.x, 0.)) - thick(uv - vec2(e.x, 0.)), thick(uv + vec2(0., e.y)) - thick(uv - vec2(0., e.y))) * .5
+         + vec2(thick(uv + vec2(w.x, 0.)) - thick(uv - vec2(w.x, 0.)), thick(uv + vec2(0., w.y)) - thick(uv - vec2(0., w.y))) * .4;
+
+  // hair seen through the oil is bent a little by that slope
+  vec2 through = uv - n * px * 4. * here;
+  vec3 hair = texture2D(photo, through).rgb;
+  float L = lum(hair), mean = 0.;
   for (int i = 0; i < 8; i++) {
     float a = float(i) * .7854;
-    mean += lum(texture2D(photo, uv + vec2(cos(a), sin(a)) * px * (3. + 3. * mod(float(i), 2.))).rgb);
+    mean += lum(texture2D(photo, through + vec2(cos(a), sin(a)) * px * (3. + 3. * mod(float(i), 2.))).rgb);
   }
   mean *= .125;
-  float fibre = clamp(.5 + (L - mean) * 7., 0., 1.);
-  float gloss = clamp(L * 2.6, 0., 1.);
+  float fibre = clamp(.5 + (L - mean) * 6.5, 0., 1.); // this hair against its neighbours
+  float gloss = smoothstep(.05, .34, min(mean, .34));           // where the photo's own light falls
 
-  // the strand's thickness gives it a lit and a shaded side
-  float gx = texture2D(map, uv + vec2(px.x, 0.)).g - texture2D(map, uv - vec2(px.x, 0.)).g;
-  float light = clamp(.5 - gx * .9, 0., 1.);
-  float flow = .5 + .5 * sin(m.r * 60. - clock * 2.6 + uv.x * 55.);
+  // light going through oil loses blue first, then green: thin is pale honey, thick is deep amber
+  vec3 pass = exp(-vec3(.10, .46, 1.75) * depth * 1.1);
+  float lit = .10 + .38 * fibre + .50 * gloss - n.x * .22;
+  vec3 body = vec3(.96, .73, .38) * pass * clamp(lit, .04, 1.1) + hair * pass * .8;
 
-  float tone = clamp(.12 + fibre * .5 + gloss * .45 + (light - .5) * .35, 0., 1.);
-  vec3 gold = mix(vec3(.20,.085,.015), vec3(.72,.38,.045), smoothstep(0., .5, tone));
-  gold = mix(gold, vec3(1.,.74,.28), smoothstep(.5, .95, tone));
-  float glint = smoothstep(.55, .95, fibre) * smoothstep(.35, .8, m.g) * smoothstep(.4, .7, light) * flow;
-  gold += vec3(1.,.86,.5) * glint * .55;
-  float bead = m.g * smoothstep(.3, .0, abs(age - .13));
-  gold += vec3(.9,.55,.12) * bead * .45;
+  // highlights: a thin bright line on the side facing the light, and a broad soft one from the hair's own shine
+  float edge = smoothstep(.10, .34, -n.x) * smoothstep(.78, .42, -n.x);
+  float broken = smoothstep(.34, .72, noise(vec2(uv.y * 24. - clock * .8, uv.x * 110.)));
+  float shine = edge * smoothstep(.18, .6, m.g) * (.25 + .75 * broken) * (.35 + .65 * gloss);
+  body += vec3(1., .95, .80) * shine * .55;
+  body += vec3(1., .88, .60) * gloss * fibre * fibre * m.g * .28;
+  float rim = smoothstep(.12, .5, n.x);
+  body *= 1. - rim * .38;
 
-  // wet sheen: warmer, glossier hair around the strands, arriving a little later
-  float wet = m.b * smoothstep(.1, 1.8, age);
-  vec3 sheen = base * mix(vec3(1.), vec3(2.2,1.55,.85), wet) + vec3(.05,.024,.003) * wet;
+  // the leading drop is fuller and catches more light
+  body += vec3(.95, .62, .2) * m.g * smoothstep(.34, 0., abs(age - .16)) * .34;
 
-  // thin places break up along the fibres instead of ending in a hard edge
-  float cover = smoothstep(.12, .7, body + (fibre - .5) * .55 * step(.02, body)) * .9;
-  gl_FragColor = vec4(mix(sheen, gold, cover), 1.);
+  // wet hair around the strands: darker between hairs, glossier on them, arriving a little later
+  float wet = m.b * smoothstep(.1, 2.2, age);
+  float shineBase = clamp(lum(base) * 2.1, 0., 1.);
+  vec3 sheen = mix(base, base * vec3(1.05, .88, .62) + vec3(.74, .55, .27) * shineBase * sqrt(shineBase), wet * .9);
+
+  float film = m.g * here;
+  float cover = smoothstep(.06, .78, film + (fibre - .5) * .4 * smoothstep(.02, .2, film)) * .9;
+  cover *= 1. - smoothstep(.34, .5, mean); // not on the wall showing between the hairs
+  gl_FragColor = vec4(mix(sheen, body, cover), 1.);
 }`;
 
 const load = (src) => new Promise((ok, no) => {

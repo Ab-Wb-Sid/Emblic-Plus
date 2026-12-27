@@ -2,24 +2,36 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, fmt, fmtDay, money, imgSrc } from "../api.js";
 import PaymentCard from "../components/PaymentCard.jsx";
-import { Card, Err, PageHead, Pager, Status, useLoad } from "../components/ui.jsx";
+import { Card, Err, Icon, PageHead, Pager, Status, useLoad } from "../components/ui.jsx";
 
 const STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
 const STEPS = STATUSES.slice(0, 4);
 const nextStep = (status) => (status === "cancelled" ? undefined : STEPS[STEPS.indexOf(status) + 1]);
+
+const ICONS = {
+  pending: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+  confirmed: "M5 12.5l4.5 4.5L19 7.5",
+  shipped: "M2 6h12v11H2zM14 10h4l4 4v3h-8M9 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0M20 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
+  delivered: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
+  cancelled: "M6 6l12 12M18 6L6 18",
+  payment: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
+  view: "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+  print: "M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z",
+  back: "M19 12H5M11 6l-6 6 6 6",
+};
 
 /** The one thing to do next with an order, right in the list. */
 function NextStep({ order: o, onMoved, onError }) {
   const [busy, setBusy] = useState(false);
   const next = nextStep(o.status);
   if (!next) return null;
-  if (next === "confirmed" && o.paymentMethod === "bank" && o.paymentStatus !== "paid") return <Link className="btn btn--sm" to={`/orders/${o.id}`}>Add payment</Link>;
+  if (next === "confirmed" && o.paymentMethod === "bank" && o.paymentStatus !== "paid") return <Link className="btn btn--sm btn--soft" to={`/orders/${o.id}`}><Icon d={ICONS.payment} />Add payment</Link>;
   const move = async () => {
     if (!window.confirm(`Move ${o.orderNumber} to ${next}? The customer will see this${next === "shipped" && o.customer.email ? " and get an email" : ""}.`)) return;
     setBusy(true); onError("");
     try { await api.patch(`/orders/${o.id}`, { status: next }); onMoved(); } catch (e) { onError(`${o.orderNumber}: ${e.message}`); } finally { setBusy(false); }
   };
-  return <button className="btn btn--sm" onClick={move} disabled={busy}>{busy ? "Moving…" : `Move to ${next}`}</button>;
+  return <button className="btn btn--sm btn--soft" onClick={move} disabled={busy}><Icon d={ICONS[next]} />{busy ? "Moving…" : `Move to ${next}`}</button>;
 }
 
 function Steps({ status }) {
@@ -69,7 +81,7 @@ export function Orders() {
                   <td data-l="Total">{money(o.total)}</td>
                   <td data-l="Payment">{o.paymentMethod === "cod" ? "COD" : "Transfer"}, {o.paymentStatus === "paid" ? "paid" : "unpaid"}</td>
                   <td data-l="Status"><Status s={o.status} /></td>
-                  <td className="acts acts--order"><NextStep order={o} onMoved={reload} onError={setMoveError} /><Link className="btn btn--sm btn--ghost" to={`/orders/${o.id}`}>Open</Link></td>
+                  <td className="acts acts--order"><NextStep order={o} onMoved={reload} onError={setMoveError} /><Link className="iconbtn" to={`/orders/${o.id}`} aria-label={`Open ${o.orderNumber}`} title="Open order"><Icon d={ICONS.view} /></Link></td>
                 </tr>
               ))}
               {!loading && data?.orders.length === 0 && <tr><td colSpan="8" className="muted center">No orders match.</td></tr>}
@@ -98,13 +110,13 @@ export function OrderDetail() {
   if (error) return <Err>{error}</Err>;
   if (!o) return <p className="muted">Loading…</p>;
   const cancelled = o.status === "cancelled";
-  const next = nextStep(o.status); // gets the solid button
+  const next = nextStep(o.status); // gets the tinted button
 
   return (
     <>
       <PageHead title={`Order ${o.orderNumber}`}>
-        <button className="btn btn--ghost" onClick={() => window.print()}>Print invoice</button>
-        <Link to="/orders" className="btn btn--ghost">All orders</Link>
+        <button className="btn btn--ghost" onClick={() => window.print()}><Icon d={ICONS.print} />Print invoice</button>
+        <Link to="/orders" className="btn btn--ghost"><Icon d={ICONS.back} />All orders</Link>
       </PageHead>
 
       <div className="grid2 no-print">
@@ -117,8 +129,8 @@ export function OrderDetail() {
               <input aria-label="Note for the customer" maxLength="200" placeholder="Note the customer will see, e.g. TCS tracking number" value={note} onChange={(e) => setNote(e.target.value)} />
               <div className="btnrow">
                 {[...new Set([next, ...STATUSES])].filter((s) => s && s !== o.status).map((s) => (
-                  <button key={s} className={`btn ${s === "cancelled" ? "btn--danger" : s === next ? "" : "btn--ghost"}`}
-                    onClick={() => (s !== "cancelled" || window.confirm("Cancel this order and return stock?")) && update({ status: s })}>{s === "cancelled" ? "Cancel order" : `Move to ${s}`}</button>
+                  <button key={s} className={`btn ${s === "cancelled" ? "btn--danger" : s === next ? "btn--soft" : "btn--ghost"}`}
+                    onClick={() => (s !== "cancelled" || window.confirm("Cancel this order and return stock?")) && update({ status: s })}><Icon d={ICONS[s]} />{s === "cancelled" ? "Cancel order" : `Move to ${s}`}</button>
                 ))}
               </div>
             </>

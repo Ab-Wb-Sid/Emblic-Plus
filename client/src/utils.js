@@ -14,7 +14,7 @@ export const fmtDate = (d) => new Date(d).toLocaleDateString("en-PK", { day: "nu
 /** Sets the tab title, description, canonical link and (for private pages) noindex. */
 export function useSeo(title, description, { noindex = false } = {}) {
   useEffect(() => {
-    document.title = title ? `${title} | Emblic Plus` : "Emblic Plus | Pure Amla Hair Oil";
+    document.title = title ? `${title} | Emblic Plus` : "Emblic Plus | 100% Natural Hair Oil";
     if (description) document.querySelector('meta[name="description"]')?.setAttribute("content", description);
 
     const head = document.head;

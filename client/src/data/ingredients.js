@@ -346,10 +346,13 @@ export const INGREDIENTS = [
   },
 ];
 
+// How many ingredients the recipe has in all, as printed on the box: the ones listed above plus the secret ones.
+export const TOTAL = "35+";
+
 // Edit this block to change the secret-ingredients band at the end of the page.
 export const SECRET = {
-  title: "And a few we keep to ourselves.",
-  text: "Our finishing touch is a guarded combination. It gives Emblic Plus its smell and feel.",
+  title: "Plus the secret ingredients of our recipe.",
+  text: `Emblic Plus has ${TOTAL} ingredients in all, every one natural. We name ${INGREDIENTS.length} of them here and keep the rest to ourselves.`,
 };
 
 // image file names differ from slugs for three ingredients

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import ProductCard, { ProductSkeletons, packName } from "../components/ProductCard.jsx";
 import { api } from "../api.js";
 import { useShop } from "../context/ShopContext.jsx";
-import { INGREDIENTS } from "../data/ingredients.js";
+import { TOTAL } from "../data/ingredients.js";
 import { money, useSeo } from "../utils.js";
 import { gsap, ScrollTrigger, useGSAP, useTitleReveal, prefersReduced } from "../lib/motion.js";
 
@@ -30,7 +30,7 @@ function Title({ text }) {
 }
 
 export default function Shop() {
-  useSeo("Shop", "Amla hair oil in singles, bundles and gift sets. Free shipping on larger orders across Pakistan.");
+  useSeo("Shop", "100% natural hair oil in singles, bundles and gift sets. Free shipping on larger orders across Pakistan.");
   const { settings } = useShop();
   const [params] = useSearchParams();
   const cat = params.get("cat") || "all";
@@ -66,7 +66,7 @@ export default function Shop() {
     <>
       <section className="masthead">
         <Title key={headline(n)} text={headline(n)} />
-        <p className="lead">The same {INGREDIENTS.length}-ingredient amla hair oil in every bottle.{n > 1 && " The more you take, the less each one costs."}</p>
+        <p className="lead">The same 100% natural hair oil in every bottle, with {TOTAL} ingredients.{n > 1 && " The more you take, the less each one costs."}</p>
       </section>
 
       <section aria-label="Products" aria-busy={!data && !error}>

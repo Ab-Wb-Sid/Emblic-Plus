@@ -1,6 +1,6 @@
 # Emblic Plus
 
-Online shop and admin dashboard for **Emblic Plus**, an amla hair oil brand in Pakistan. Built on the MERN stack: a React storefront, a separate React admin, and one Express API on MongoDB.
+Online shop and admin dashboard for **Emblic Plus**, a 100% natural hair oil brand in Pakistan. Built on the MERN stack: a React storefront, a separate React admin, and one Express API on MongoDB.
 
 **Live shop:** [emblicplus.com](https://emblicplus.com)
 
@@ -42,7 +42,7 @@ Scrolling tips the bottle. Once it has tipped, the oil pours by itself, runs dow
 - Order on WhatsApp: the bag is sent as a ready-written message
 - Order tracking with order number and phone, no account needed
 - Accounts with saved address, order history and password reset
-- 26 ingredients, each with its benefits, how well it has been studied, and links to the sources
+- 26 of the 35+ ingredients, each with its benefits, how well it has been studied, and links to the sources
 - Newsletter sign-up with a first-order discount code
 
 **For staff**

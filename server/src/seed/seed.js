@@ -19,7 +19,7 @@ const products = [
     slug: "hair-oil-200", name: "Emblic Plus Hair Oil", size: "200ml", category: "single", price: 1450, oldPrice: 1800,
     ratingAvg: 0, ratingCount: 0, images: ["/images/p-single.jpg"], tag: "Bestseller", stock: 120,
     short: "Our signature amla blend for a stronger, shinier mane.",
-    description: "A pure blend of cold-pressed amla, bhringraj, coconut and sesame oils that nourishes the scalp, strengthens roots and brings back natural shine. Light enough for weekly use, rich enough to make a difference.",
+    description: "A 100% natural hair oil with 35+ ingredients, led by amla, rosemary, black seed oil and castor oil. Massage it into the scalp, leave it in, then wash it out.",
     details: ["200ml bottle", "Lasts 6–8 weeks", "Suitable for all hair types", "Free from mineral oil & parabens"]
   }),
   P(2, {

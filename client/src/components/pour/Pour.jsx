@@ -9,7 +9,7 @@ import { createStream } from "./stream.js";
 // Measured on /images/bottle.webp (142 × 600): the bottle's own axis runs down the middle, the open neck sits at y = 79.
 const BOTTLE = { ratio: 142 / 600, axis: 0.5, neck: (300 - 79) / 600 };
 
-const POINTS = [["100% natural", "No harmful chemicals"], ["Gentle on the scalp", "Safe for daily use"], ["All hair types", "Straight, wavy or curly"]];
+const POINTS = [["35+ ingredients", "Every one natural"], ["Gentle on the scalp", "Safe for daily use"], ["All hair types", "Straight, wavy or curly"]];
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 /** 0..1 progress of `n` between two points. */
@@ -164,10 +164,10 @@ export default function Pour({ product }) {
     <div className="pour-track" ref={track}>
     <div className="pour" ref={root}>
       <section className="hero" id="home">
-        <h1 className="hero__word" aria-label="Emblic Plus amla hair oil">
+        <h1 className="hero__word" aria-label="Emblic Plus 100% natural hair oil">
           <span aria-hidden="true">Emb</span><span aria-hidden="true"><span className="hero__l">l</span>ic</span>
         </h1>
-        <p className="hero__line">Amla hair oil for your scalp, roots and lengths.</p>
+        <p className="hero__line">100% natural hair oil for your scalp, roots and lengths.</p>
         <div className="hero__buy">
           <p><span>{product?.size || "200ml"}</span><span>{product ? money(product.price) : "\u00a0"}</span></p>
           {product && !soldOut
@@ -185,7 +185,7 @@ export default function Pour({ product }) {
         </div>
         <div className="about__text">
           <h2 className="h1">Start at the scalp.</h2>
-          <p className="lead">Pour a little on, massage for 5 minutes, then leave it in for an hour or overnight.</p>
+          <p className="lead">Pour a little on, massage for 5 minutes, then leave it in for an hour or overnight. Wash it out with shampoo.</p>
         </div>
         <div className="about__points">
           <dl>{POINTS.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>

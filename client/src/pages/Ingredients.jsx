@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { EVIDENCE, FEATURED, GROUPS, INGREDIENTS, SECRET } from "../data/ingredients.js";
+import { EVIDENCE, FEATURED, GROUPS, INGREDIENTS, SECRET, TOTAL } from "../data/ingredients.js";
 import IngredientPanel, { Evidence } from "../components/IngredientPanel.jsx";
 import Icon from "../components/Icon.jsx";
 import { useSeo } from "../utils.js";
@@ -14,6 +14,8 @@ const FILTERS = Object.keys(EVIDENCE).map((k) => [k, ROWS.filter((i) => i.eviden
 const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 const inWords = (n) => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? `-${ONES[n % 10]}` : ""));
+
+const capital = (s) => s[0].toUpperCase() + s.slice(1);
 
 const leads = FEATURED.map((i, n) => (n ? i.short.toLowerCase() : i.short));
 const LEAD_NAMES = `${leads.slice(0, -1).join(", ")} and ${leads.at(-1)}`;
@@ -88,8 +90,8 @@ export default function Ingredients() {
   return (
     <div ref={page}>
       <header className="masthead ing-head">
-        <h1 ref={title} className="display" tabIndex={-1}>The other {inWords(ROWS.length)}.</h1>
-        <p className="lead">{LEAD_NAMES} <Link className="link" to={{ pathname: "/", hash: "#blend" }}>lead the blend</Link>. These work alongside them. Each one says how well it has really been studied.</p>
+        <h1 ref={title} className="display" tabIndex={-1}>{capital(inWords(ROWS.length))} more.</h1>
+        <p className="lead">{LEAD_NAMES} <Link className="link" to={{ pathname: "/", hash: "#blend" }}>lead the blend</Link>. These work alongside them, in a recipe of {TOTAL} natural ingredients. Each one says how well it has really been studied.</p>
       </header>
 
       <div className="ing-tools">

@@ -7,7 +7,7 @@ import ProductCard, { Qty, StockNote, packCount, plainName, saving } from "../co
 import { useShop } from "../context/ShopContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { api } from "../api.js";
-import { INGREDIENTS } from "../data/ingredients.js";
+import { INGREDIENTS, TOTAL } from "../data/ingredients.js";
 import { gsap, useGSAP, useTitleReveal, prefersReduced } from "../lib/motion.js";
 import { money, imgSrc, fmtDate, useSeo, useJsonLd } from "../utils.js";
 import NotFound from "./NotFound.jsx";
@@ -175,7 +175,7 @@ export default function Product() {
             </div>
             <ul className="pdp__facts">{facts.map((d) => <li key={d}>{d}</li>)}</ul>
             <details className="acc" open><summary>How to use <Icon name="plus" size={20} className="acc__plus" /><Icon name="minus" size={20} className="acc__minus" /></summary><p>Warm a little oil between your palms and massage into the scalp in small circles for 5 minutes. Work the rest through to the ends. Leave on for at least 1 hour (or overnight) and wash with a mild shampoo. Use 2 to 3 times a week.</p></details>
-            <details className="acc"><summary>Ingredients <Icon name="plus" size={20} className="acc__plus" /><Icon name="minus" size={20} className="acc__minus" /></summary><p>{INGREDIENTS.map((i) => i.name).join(", ")}. <Link to="/ingredients" className="link">See what each one does</Link></p></details>
+            <details className="acc"><summary>Ingredients <Icon name="plus" size={20} className="acc__plus" /><Icon name="minus" size={20} className="acc__minus" /></summary><p>{INGREDIENTS.map((i) => i.name).join(", ")}. <strong>Plus the secret ingredients of our recipe: {TOTAL} in all, every one natural.</strong> <Link to="/ingredients" className="link">See what each one does</Link></p></details>
           </div>
         </section>
         {!soldOut && (

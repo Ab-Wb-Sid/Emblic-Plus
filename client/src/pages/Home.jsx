@@ -6,7 +6,7 @@ import Stars from "../components/Stars.jsx";
 import { packName } from "../components/ProductCard.jsx";
 import { api } from "../api.js";
 import { money, useSeo } from "../utils.js";
-import { FEATURED, INGREDIENTS } from "../data/ingredients.js";
+import { TOTAL } from "../data/ingredients.js";
 import { TESTIMONIALS } from "../data/testimonials.js";
 import { gsap, useGSAP, prefersReduced } from "../lib/motion.js";
 
@@ -16,7 +16,6 @@ const LEADS = [
   ["black-seed-oil", "Black seed oil", "Rich in thymoquinone. Traditionally used to soothe the scalp."],
   ["castor-oil", "Castor oil", "A thick, moisturising oil that coats and softens dry strands."]
 ];
-const REST = INGREDIENTS.length - FEATURED.length;
 
 function Pack({ p }) {
   const many = bottleCount(p.image) > 2;
@@ -33,7 +32,7 @@ function Pack({ p }) {
 }
 
 export default function Home() {
-  useSeo("", "Emblic Plus Hair Oil: amla, rosemary, black seed, coconut and 20+ more herbs and natural oils for your scalp, roots and lengths.");
+  useSeo("", `Emblic Plus is a 100% natural hair oil with ${TOTAL} ingredients, including amla, rosemary, black seed and coconut, for your scalp, roots and lengths.`);
   const [products, setProducts] = useState(null);
   const root = useRef(null);
 
@@ -54,8 +53,8 @@ export default function Home() {
 
       <section className="lead4" id="blend">
         <div className="lead4__head">
-          <h2 className="h1">Four lead the blend.{" "}<br />Twenty-two back them up.</h2>
-          <Link to="/ingredients" className="btn btn--lime">See the other {REST} ingredients</Link>
+          <h2 className="h1">Four lead the blend.{" "}<br />Over thirty back them up.</h2>
+          <Link to="/ingredients" className="btn btn--lime">See the ingredients</Link>
         </div>
         <div className="lead4__grid">
           {LEADS.map(([slug, name, line]) => (

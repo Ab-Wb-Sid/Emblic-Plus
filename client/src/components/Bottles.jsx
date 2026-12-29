@@ -14,7 +14,7 @@ export default function Bottles({ image, alt = "", variant = "row", eager = fals
   if (!n) return <span className={`bottles bottles--photo ${className}`}><img src={imgSrc(image)} alt={alt} loading={loading} /></span>;
   return (
     <span className={`bottles bottles--${variant} bottles--${n} ${className}`} role="img" aria-label={alt || undefined} aria-hidden={alt ? undefined : true}>
-      {Array.from({ length: n }, (_, i) => <img key={i} src="/images/bottle.webp" width="142" height="600" alt="" loading={loading} draggable="false" />)}
+      {Array.from({ length: n }, (_, i) => <img key={i} src="/images/bottle.webp?v=2" width="142" height="600" alt="" loading={loading} draggable="false" />)}
     </span>
   );
 }

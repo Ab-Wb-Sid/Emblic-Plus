@@ -20,7 +20,7 @@ export default function Login() {
     <div className="login">
       <div className="login__side">
         <h1>Emblic Plus admin</h1>
-        <img src="/images/bottle.webp" width="142" height="600" alt="" />
+        <img src="/images/bottle.webp?v=2" width="142" height="600" alt="" />
       </div>
       <form className="login__box" onSubmit={submit}>
         <label>Email<input type="email" autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus /></label>

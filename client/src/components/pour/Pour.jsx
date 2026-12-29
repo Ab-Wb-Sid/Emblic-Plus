@@ -175,7 +175,7 @@ export default function Pour({ product }) {
             : <Link className="btn" to="/shop">{soldOut ? "Sold out, see the packs" : "Shop the oil"}</Link>}
         </div>
         <span className="hero__shadow" aria-hidden="true" />
-        <span className="hero__bottle"><img src="/images/bottle.webp" width="142" height="600" alt="Emblic Plus Hair Oil, 200ml bottle" fetchpriority="high" draggable="false" /></span>
+        <span className="hero__bottle"><img src="/images/bottle.webp?v=2" width="142" height="600" alt="Emblic Plus Hair Oil, 200ml bottle" fetchpriority="high" draggable="false" /></span>
       </section>
 
       <section className="about" id="about">

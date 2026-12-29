@@ -644,7 +644,7 @@ test("customer payment screenshot: waits for an admin, can be rejected and sent 
 
   const sent = await send(order.orderNumber);
   assert.equal(sent.status, 201);
-  assert.deepEqual([sent.body.order.paymentStatus, sent.body.order.status, sent.body.order.proof], ["pending", "pending", { status: "review", reason: "", left: 2 }]);
+  assert.deepEqual([sent.body.order.paymentStatus, sent.body.order.status, sent.body.order.proof], ["pending", "pending", { status: "review", reason: "", emailed: false, left: 2 }]);
   assert.ok((await admin("/orders?payment=review")).body.orders.some((o) => o.id === order.id));
 
   const review = `/orders/${order.id}/payment-review`;
@@ -655,6 +655,21 @@ test("customer payment screenshot: waits for an admin, can be rejected and sent 
   assert.equal((await admin(review, { approve: true })).status, 409); // already answered
 
   assert.equal((await send(order.orderNumber)).body.order.proof.status, "review");
+  // the reason is also emailed when the order has an address, and the admin is told whether it went
+  const { setTransport } = await import("../services/mailer.js");
+  const mails = [];
+  setTransport({ async sendMail(m) { mails.push(m); } });
+  await Order.updateOne({ _id: order.id }, { $set: { "customer.email": "buyer@test.pk" } });
+  const again = (await admin(review, { approve: false, reason: "Payment <b>not</b> received" })).body.order;
+  setTransport(null);
+  assert.equal(rejected.proof.emailed, false); // the first rejection had no address to write to
+  assert.equal(again.proof.emailed, true);
+  assert.equal(mails.length, 1);
+  assert.equal(mails[0].to, "buyer@test.pk");
+  assert.match(mails[0].text, /Reason: Payment <b>not<\/b> received/);
+  assert.ok(!mails[0].html.includes("<b>not</b>"));
+  assert.equal((await send(order.orderNumber)).status, 201);
+
   const approved = (await admin(review, { approve: true })).body.order;
   assert.deepEqual([approved.paymentStatus, approved.status, approved.proof.status], ["paid", "confirmed", "none"]);
   assert.equal(approved.statusHistory.at(-1).note, "Payment received");

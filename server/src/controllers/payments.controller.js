@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import Order, { MAX_CUSTOMER_PROOFS } from "../models/Order.js";
 import PaymentScreenshot from "../models/PaymentScreenshot.js";
+import { sendPaymentRejectedEmail } from "../services/orderEmails.js";
 import { deletePrivateImage, openPrivateImage, savePrivateImage } from "../services/privateImages.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, conflict, notFound } from "../utils/ApiError.js";
@@ -87,11 +88,17 @@ export const reviewPayment = asyncHandler(async (req, res) => {
     { _id: order._id, status: order.status, proofStatus: "review", paymentStatus: "pending" },
     approve
       ? { $set: { ...CLEARED, paymentStatus: "paid", ...(confirm && { status: "confirmed" }) }, ...(confirm && { $push: { statusHistory: { ...CONFIRMED, at: new Date() } } }) }
-      : { $set: { proofStatus: "rejected", proofReason: reason } },
+      : { $set: { proofStatus: "rejected", proofReason: reason, proofEmailed: false } },
     { returnDocument: "after" }
   );
   if (!updated) throw conflict("This payment was already checked. Reload the order.");
-  res.json({ order: toOrderDTO(updated) });
+
+  const dto = toOrderDTO(updated);
+  if (!approve && (await sendPaymentRejectedEmail(dto))) {
+    dto.proof.emailed = true;
+    await Order.updateOne({ _id: order._id }, { $set: { proofEmailed: true } });
+  }
+  res.json({ order: dto });
 });
 
 /**

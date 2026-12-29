@@ -145,7 +145,7 @@ td a:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .shots li { display: flex; gap: 16px; align-items: center; }
 .shots img, .shots__none { display: grid; place-items: center; width: 84px; height: 112px; object-fit: cover; object-position: top; background: var(--mist); font-size: 14px; }
 .shots li > div { display: grid; justify-items: start; }
-.review { margin-bottom: 18px; } .review .btnrow { margin-bottom: 0; } .review input { margin-top: 12px; }
+.review { margin-bottom: 18px; } .review .btnrow { margin-bottom: 0; } .review textarea { margin-top: 12px; }
 .reused { color: var(--danger); font-weight: 500; }
 .pill.cap { text-transform: none; } .pill.cap::first-letter { text-transform: uppercase; }
 @media (min-width: 761px) and (max-width: 1300px) {

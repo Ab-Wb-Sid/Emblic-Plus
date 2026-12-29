@@ -35,6 +35,7 @@ const orderSchema = new mongoose.Schema(
     // a screenshot the customer sent: it never marks the order paid, staff check the money arrived first
     proofStatus: { type: String, enum: ["none", "review", "rejected"], default: "none", index: true },
     proofReason: { type: String, default: "" }, // why it was rejected, shown to the customer
+    proofEmailed: { type: Boolean, default: false }, // whether the rejection also went out by email
     proofUploads: { type: Number, default: 0 },
     status: { type: String, enum: ORDER_STATUSES, default: "pending", index: true },
     statusHistory: [

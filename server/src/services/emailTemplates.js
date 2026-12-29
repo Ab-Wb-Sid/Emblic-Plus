@@ -121,6 +121,30 @@ Emblic Plus`;
   return { subject, text, html };
 }
 
+/** `reason` is what the admin wrote; the customer sees the same words on the order page. */
+export function paymentRejected(order, { trackUrl = "" } = {}) {
+  const name = order.customer?.firstName || "there";
+  const canUpload = order.proof.left > 0;
+  const next = canUpload
+    ? "Your order is still saved. Please check your payment, then open your order and upload a new screenshot."
+    : "Your order is still saved. Please contact us so we can sort out the payment.";
+  const html = layout(
+    "We couldn't approve your payment screenshot",
+    `<p style="margin:0 0 12px">Hi ${esc(name)}, we checked the payment screenshot for order <strong>${esc(order.orderNumber)}</strong> (${pkr(order.total)}) and couldn't approve it.</p>
+<p style="margin:0 0 16px;padding:12px 16px;background:#f6f3ee;border-left:4px solid ${BRAND}"><strong>Reason:</strong> ${esc(order.proof.reason)}</p>
+<p style="margin:0">${next}</p>
+${trackUrl ? `<p style="margin:20px 0 0"><a href="${esc(trackUrl)}" style="background:${BRAND};color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;display:inline-block">${canUpload ? "Upload a new screenshot" : "See your order"}</a></p>` : ""}`
+  );
+  const text = `Hi ${name}, we checked the payment screenshot for order ${order.orderNumber} (${pkr(order.total)}) and couldn't approve it.
+
+Reason: ${order.proof.reason}
+
+${next}
+${trackUrl ? `\nOpen your order: ${trackUrl}\n` : ""}
+Emblic Plus`;
+  return { subject: `Payment for order ${order.orderNumber} not approved`, text, html };
+}
+
 export function welcomeCode({ code, shopUrl }) {
   const footer = "You are receiving this because this address was entered in the newsletter box at Emblic Plus. If that wasn't you, ignore this email.";
   const html = layout(

@@ -97,7 +97,7 @@ export const orderStatusSchema = z.object({
 });
 
 export const paymentReviewSchema = z
-  .object({ approve: z.boolean(), reason: z.string().trim().max(200).optional().default("") })
+  .object({ approve: z.boolean(), reason: z.string().trim().max(300).optional().default("") })
   .refine((v) => v.approve || v.reason, { path: ["reason"], message: "Write a short reason so the customer knows what to fix" });
 
 export const couponSchema = z.object({

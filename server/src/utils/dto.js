@@ -25,7 +25,7 @@ export const toOrderDTO = (o) => ({
   status: o.status,
   paymentMethod: o.paymentMethod,
   paymentStatus: o.paymentStatus,
-  proof: { status: o.proofStatus || "none", reason: o.proofReason || "", left: Math.max(0, MAX_CUSTOMER_PROOFS - (o.proofUploads || 0)) },
+  proof: { status: o.proofStatus || "none", reason: o.proofReason || "", emailed: Boolean(o.proofEmailed), left: Math.max(0, MAX_CUSTOMER_PROOFS - (o.proofUploads || 0)) },
   items: o.items.map((i) => ({ slug: i.slug, name: i.name, size: i.size, image: i.image, price: i.price, qty: i.qty })),
   customer: o.customer,
   shipping: o.shipping,

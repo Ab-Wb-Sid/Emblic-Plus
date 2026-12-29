@@ -38,8 +38,9 @@ function Review({ order: o, onChange }) {
       <p>Check that <strong>{money(o.total)}</strong> has reached your account before you approve. A screenshot can be edited or used twice.</p>
       {rejecting ? (
         <form onSubmit={(e) => { e.preventDefault(); answer({ approve: false, reason }); }}>
-          <input aria-label="Reason the customer will see" placeholder="Reason the customer will see, e.g. Amount doesn't match" maxLength="200" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
-          <div className="btnrow"><button className="btn btn--danger" disabled={busy}>Reject payment</button><button type="button" className="btn btn--ghost" onClick={() => setRejecting(false)} disabled={busy}>Back</button></div>
+          <textarea rows="3" aria-label="Reason the customer will see" placeholder="Reason the customer will see, e.g. This payment hasn't reached our account" maxLength="300" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
+          <p className="muted">{o.customer.email ? `The customer gets this by email (${o.customer.email}) and sees it on Track order.` : "This order has no email address. The customer sees this on Track order, and you can send it on WhatsApp next."}</p>
+          <div className="btnrow"><button className="btn btn--danger" disabled={busy}>{busy ? "Rejecting…" : "Reject payment"}</button><button type="button" className="btn btn--ghost" onClick={() => setRejecting(false)} disabled={busy}>Back</button></div>
         </form>
       ) : (
         <div className="btnrow"><button className="btn" onClick={() => answer({ approve: true })} disabled={busy}>{o.status === "pending" ? "Approve and confirm order" : "Approve payment"}</button><button className="btn btn--danger" onClick={() => setRejecting(true)} disabled={busy}>Reject</button></div>
@@ -49,11 +50,11 @@ function Review({ order: o, onChange }) {
   );
 }
 
-/** Customers aren't notified of a rejection, so this opens a ready message to them. */
+/** Says whether the email went out, and opens a ready WhatsApp message for when it didn't. */
 function Rejected({ order: o }) {
   const phone = `92${o.customer.phone.replace(/\D/g, "").slice(-10)}`;
   const text = `Hi ${o.customer.firstName}, we couldn't approve the payment screenshot for your Emblic Plus order ${o.orderNumber}: ${o.proof.reason}. Please open Track order on our website and upload a new one.`;
-  return <p className="review">You rejected the last screenshot: {o.proof.reason}. <a className="textbtn" href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Tell the customer on WhatsApp</a></p>;
+  return <p className="review">You rejected the last screenshot: {o.proof.reason.replace(/[.\s]+$/, "")}. {o.proof.emailed ? `Emailed to ${o.customer.email}.` : <strong>{o.customer.email ? "The email could not be sent." : "No email address on this order."}</strong>} <a className="textbtn" href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Tell the customer on WhatsApp</a></p>;
 }
 
 /** Payment state of one order, with the screenshots that prove it. */

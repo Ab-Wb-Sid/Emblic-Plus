@@ -33,6 +33,7 @@ r.get("/orders/:id", a.getOrder);
 r.patch("/orders/:id", validate(schemas.orderStatusSchema), a.updateOrder);
 r.get("/orders/:id/screenshots", pay.listScreenshots);
 r.post("/orders/:id/screenshots", upload.single("image"), pay.addScreenshot);
+r.post("/orders/:id/payment-review", validate(schemas.paymentReviewSchema), pay.reviewPayment);
 r.get("/screenshots/:id/image", pay.getScreenshotImage);
 r.delete("/screenshots/:id", pay.deleteScreenshot);
 

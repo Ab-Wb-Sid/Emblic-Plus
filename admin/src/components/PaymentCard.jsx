@@ -18,9 +18,42 @@ function Shot({ shot, onRemoved }) {
   return (
     <li>
       <a href={url} target="_blank" rel="noreferrer" tabIndex="-1" aria-hidden="true">{broken ? <span className="shots__none">No preview</span> : <img src={url} alt="" onError={() => setBroken(true)} />}</a>
-      <div><small className="muted">Added {fmt(shot.createdAt)}</small><a className="textbtn" href={url} target="_blank" rel="noreferrer">Open screenshot</a><button className="textbtn" onClick={remove}>Remove</button><Err>{error}</Err></div>
+      <div><small className="muted">{shot.from === "customer" ? "Customer sent this" : "Added by staff"}, {fmt(shot.createdAt)}</small>{shot.usedOn && <small className="reused">Same image as order {shot.usedOn}</small>}<a className="textbtn" href={url} target="_blank" rel="noreferrer">Open screenshot</a><button className="textbtn" onClick={remove}>Remove</button><Err>{error}</Err></div>
     </li>
   );
+}
+
+/** The customer sent a screenshot: staff check their own bank or wallet, then answer. */
+function Review({ order: o, onChange }) {
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const answer = async (body) => {
+    setBusy(true); setMsg("");
+    try { await api.post(`/orders/${o.id}/payment-review`, body); onChange(); } catch (e) { setMsg(e.message); setBusy(false); }
+  };
+  return (
+    <div className="review">
+      <p>Check that <strong>{money(o.total)}</strong> has reached your account before you approve. A screenshot can be edited or used twice.</p>
+      {rejecting ? (
+        <form onSubmit={(e) => { e.preventDefault(); answer({ approve: false, reason }); }}>
+          <input aria-label="Reason the customer will see" placeholder="Reason the customer will see, e.g. Amount doesn't match" maxLength="200" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
+          <div className="btnrow"><button className="btn btn--danger" disabled={busy}>Reject payment</button><button type="button" className="btn btn--ghost" onClick={() => setRejecting(false)} disabled={busy}>Back</button></div>
+        </form>
+      ) : (
+        <div className="btnrow"><button className="btn" onClick={() => answer({ approve: true })} disabled={busy}>{o.status === "pending" ? "Approve and confirm order" : "Approve payment"}</button><button className="btn btn--danger" onClick={() => setRejecting(true)} disabled={busy}>Reject</button></div>
+      )}
+      <Err>{msg}</Err>
+    </div>
+  );
+}
+
+/** Customers aren't notified of a rejection, so this opens a ready message to them. */
+function Rejected({ order: o }) {
+  const phone = `92${o.customer.phone.replace(/\D/g, "").slice(-10)}`;
+  const text = `Hi ${o.customer.firstName}, we couldn't approve the payment screenshot for your Emblic Plus order ${o.orderNumber}: ${o.proof.reason}. Please open Track order on our website and upload a new one.`;
+  return <p className="review">You rejected the last screenshot: {o.proof.reason}. <a className="textbtn" href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Tell the customer on WhatsApp</a></p>;
 }
 
 /** Payment state of one order, with the screenshots that prove it. */
@@ -69,11 +102,13 @@ export default function PaymentCard({ order: o, onChange }) {
 
   return (
     <Card title="Payment">
-      <p className="now"><span className={`status status--text status--${paid ? "delivered" : "pending"}`}><i aria-hidden="true" />{paid ? "Paid" : "Not paid"}</span>
+      <p className="now"><span className={`status status--text status--${paid ? "delivered" : "pending"}`}><i aria-hidden="true" />{paid ? "Paid" : o.proof?.status === "review" ? "To check" : "Not paid"}</span>
         <span className="muted">{money(o.total)}, {o.paymentMethod === "cod" ? "cash on delivery" : "bank or wallet transfer"}</span></p>
 
-      {data?.screenshots.length > 0 && <ul className="shots">{data.screenshots.map((s) => <Shot key={s.id} shot={s} onRemoved={reload} />)}</ul>}
+      {data?.screenshots.length > 0 && <ul className="shots">{data.screenshots.map((s) => <Shot key={s.id} shot={s} onRemoved={() => { reload(); onChange(); }} />)}</ul>}
       <Err>{error}</Err>
+      {o.proof?.status === "review" && <Review order={o} onChange={onChange} />}
+      {o.proof?.status === "rejected" && <Rejected order={o} />}
 
       {!cancelled && (file ? (
         <div className="newshot">

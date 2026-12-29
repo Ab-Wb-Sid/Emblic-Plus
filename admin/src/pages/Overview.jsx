@@ -25,7 +25,7 @@ export default function Overview() {
   const chart = s.dailyRevenue.map((d) => ({ ...d, label: new Date(d.date + "T00:00:00").toLocaleDateString("en-PK", { day: "numeric", month: "short" }) }));
   return (
     <>
-      <PageHead title="Overview" />
+      <PageHead title="Overview">{s.paymentsToCheck > 0 && <Link className="btn" to="/orders?payment=review">{s.paymentsToCheck} payment{s.paymentsToCheck === 1 ? "" : "s"} to check</Link>}</PageHead>
       <div className="stats">
         <Stat label="Pending orders" value={s.pendingOrders} sub={`${s.totalOrders} orders in total, ${s.totalCustomers} customers`} tone="stat--lime" to="/orders?status=pending" />
         <Stat label="Today" value={money(s.today.revenue)} sub={orders(s.today.orders)} />

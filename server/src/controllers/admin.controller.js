@@ -47,11 +47,12 @@ export const stats = asyncHandler(async (_req, res) => {
     return { revenue: r?.revenue || 0, orders: r?.orders || 0 };
   };
 
-  const [todayStats, week, month, pending, totalOrders, customers, lowStock, daily, top, statusRows] = await Promise.all([
+  const [todayStats, week, month, pending, paymentsToCheck, totalOrders, customers, lowStock, daily, top, statusRows] = await Promise.all([
     revenueSince(today),
     revenueSince(since7),
     revenueSince(since30),
     Order.countDocuments({ status: "pending" }),
+    Order.countDocuments({ proofStatus: "review" }),
     Order.countDocuments(),
     User.countDocuments({ role: "customer" }),
     Product.find({ stock: { $lte: settings.lowStockThreshold } }).sort({ stock: 1 }).select("name slug stock isActive").lean(),
@@ -87,6 +88,7 @@ export const stats = asyncHandler(async (_req, res) => {
     week,
     month,
     pendingOrders: pending,
+    paymentsToCheck,
     totalOrders,
     totalCustomers: customers,
     lowStock: lowStock.map((p) => ({ name: p.name, slug: p.slug, stock: p.stock, isActive: p.isActive })),
@@ -132,7 +134,8 @@ export const listOrders = asyncHandler(async (req, res) => {
   const { page, limit, skip } = paged(req);
   const filter = {};
   if (status) filter.status = status;
-  if (payment) filter.paymentStatus = payment;
+  if (payment === "review") filter.proofStatus = "review";
+  else if (payment) filter.paymentStatus = payment;
   if (from || to) {
     filter.createdAt = {};
     if (from) filter.createdAt.$gte = new Date(`${from}T00:00:00+05:00`);
@@ -177,6 +180,7 @@ export const updateOrder = asyncHandler(async (req, res) => {
     justShipped = status === "shipped"; // only a real change to "shipped" sends mail, so re-saving never emails twice
   }
   if (paymentStatus) order.paymentStatus = paymentStatus;
+  if (order.paymentStatus === "paid" || order.status === "cancelled") Object.assign(order, { proofStatus: "none", proofReason: "" }); // nothing left to check
   await order.save();
   res.json({ order: toOrderDTO(order) });
   if (justShipped) sendOrderShippedEmail(order);

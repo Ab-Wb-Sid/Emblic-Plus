@@ -83,12 +83,15 @@ export const createOrder = asyncHandler(async (req, res) => {
   }
 });
 
-/** Guest tracking: order number + the phone number used at checkout. */
-export const trackOrder = asyncHandler(async (req, res) => {
-  const { orderNumber, phone } = req.query;
+/** Guests prove an order is theirs with its number and the phone number used at checkout. */
+export async function findGuestOrder({ orderNumber, phone }) {
   const order = await Order.findOne({ orderNumber: String(orderNumber).toUpperCase() });
   if (!order || digits(order.customer.phone) !== digits(phone)) throw notFound("We couldn't find an order with those details.");
-  res.json({ order: toOrderDTO(order) });
+  return order;
+}
+
+export const trackOrder = asyncHandler(async (req, res) => {
+  res.json({ order: toOrderDTO(await findGuestOrder(req.query)) });
 });
 
 export const myOrders = asyncHandler(async (req, res) => {

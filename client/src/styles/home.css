@@ -1,6 +1,11 @@
 /* ---------- Hero + pour ---------- */
-.pour-track { margin-top: calc(var(--header-h) * -1); transition: none; } /* taller than the scene: the extra scroll lets the oil finish */
-.pour { position: sticky; overflow-x: clip; }
+.home { position: relative; margin-top: calc(var(--header-h) * -1); }
+.pour { position: sticky; z-index: 0; overflow-x: clip; } /* Pour.jsx sets how far it scrolls before it stays still */
+/* Slides up over the scene. The opacity is not visible, but it matters: when something fully opaque covers part of a
+   WebGL canvas, Chrome skips drawing the wrong end of it and the oil is cut off in a straight line. */
+.over { position: relative; z-index: 1; min-height: 100vh; background: var(--mist); opacity: .999; }
+.about-spot { position: absolute; left: 0; width: 1px; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .pour { position: relative; top: auto !important; } }
 .hero { position: relative; display: grid; grid-template-columns: 1fr minmax(0, 330px); grid-template-rows: 1fr auto; align-items: end; gap: 0 40px; min-height: clamp(620px, calc(100svh + 40px), 82vw); padding: calc(var(--header-h) + 10px) var(--gutter) 58px; }
 .hero__word { grid-column: 1 / -1; align-self: center; justify-self: center; font-size: 28.6vw; font-weight: 600; line-height: .74; letter-spacing: -.013em; white-space: nowrap; user-select: none; }
 .hero__l { display: inline-block; line-height: .74; }

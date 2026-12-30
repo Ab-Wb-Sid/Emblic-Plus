@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { useShop } from "../../context/ShopContext.jsx";
 import { money } from "../../utils.js";
-import { gsap, useGSAP, prefersReduced } from "../../lib/motion.js";
+import { gsap, useGSAP, prefersReduced, scrollTo } from "../../lib/motion.js";
 import { OIL_SECONDS, PHOTO, createHairOil, cropFor } from "./hairOil.js";
 import { createStream } from "./stream.js";
 
@@ -24,11 +24,14 @@ const POUR = { fall: [0, 0.7], run: [0.66, 8], thin: [4.6, 6.8], stop: [6.6, 7.4
  * and pours oil across the section edge onto her hair.
  *
  * Scrolling only tips the bottle. The moment it is fully tipped the oil takes over and runs on its own clock:
- * it plays once, never backwards, and the bottle stays tipped. At the end the hair absorbs the oil. It waits while the scene is off screen.
+ * it plays once, never backwards, and the bottle stays tipped. At the end the hair absorbs the oil. It waits while the scene is covered.
+ *
+ * The scene is sticky: it scrolls normally until its last line is on screen, then stays still while the next
+ * section (`.over` in Home) slides up over it. Its parent must hold both.
  */
 export default function Pour({ product }) {
   const { add } = useShop();
-  const track = useRef(null);
+  const spot = useRef(null);
   const root = useRef(null);
 
   useGSAP(() => {
@@ -74,12 +77,14 @@ export default function Pour({ product }) {
       photo.style.objectPosition = `${crop.w < 1 ? (crop.x / (1 - crop.w)) * 100 : 50}% 0`;
       hair?.resize(a.width, a.height);
 
-      // the scene sticks briefly with her whole head on screen and some of the falling oil above it
-      const stick = photoTop - clamp(vh - a.height, vh * 0.08, vh * 0.3);
-      const hold = reduced ? 0 : vh * 0.45;
-      root.current.style.top = `${-stick}px`;
-      track.current.style.height = `${box.height + hold}px`;
-      geo = { turn, shift, h, tipped: Math.min(vh * 0.32, stick * 0.45), end: stick + hold };
+      // stay still once the end of the scene is on screen, but never before her whole head is
+      const head = photoTop - clamp(vh - a.height, vh * 0.08, vh * 0.3);
+      const end = Math.max(box.height - vh, head);
+      // svh, the screen with a phone's address bar showing, so the last line is never left below the fold
+      root.current.style.top = `min(${-head}px, calc(100svh - ${box.height}px))`;
+      const about = reduced ? photoTop : Math.min(photoTop, end); // past `end` the next section would already cover it
+      Object.assign(spot.current.style, { top: `${about}px`, height: `${box.height - about}px` });
+      geo = { turn, shift, h, tipped: Math.min(vh * 0.32, head * 0.45), end };
     };
 
     const render = () => {
@@ -100,7 +105,7 @@ export default function Pour({ product }) {
       hair?.draw(ramp(time, ...POUR.run) * (OIL_SECONDS + 0.6), time, ramp(time, ...POUR.soak));
     };
 
-    const scrolled = () => clamp(-track.current.getBoundingClientRect().top, 0, geo.end);
+    const scrolled = () => clamp(-root.current.getBoundingClientRect().top, 0, geo.end);
     const tiltAt = (at) => easeInOut(ramp(at, vh * 0.01, geo.tipped));
     const redraw = () => {
       measure();
@@ -141,8 +146,7 @@ export default function Pour({ product }) {
         return render();
       }
       if (time >= POUR.end) return;
-      const box = track.current.getBoundingClientRect();
-      if (box.bottom < 0 || box.top > vh) return;
+      if (spot.current.getBoundingClientRect().bottom < 0) return; // covered by the next section
       tilt += (1 - tilt) * (1 - Math.exp(-step / 90));
       time = Math.min(POUR.end, time + step / 1000);
       render();
@@ -158,11 +162,20 @@ export default function Pour({ product }) {
     };
   }, { scope: root });
 
+  // tabbing back to a button in the covered scene: the browser can't scroll to something that is pinned
+  const uncover = ({ target }) => {
+    if (!target.matches(":focus-visible")) return; // a mouse click means it is already in view
+    requestAnimationFrame(() => { // after the browser's own attempt
+      const { top, bottom } = target.getBoundingClientRect();
+      if (top < 0 || bottom > Math.min(window.innerHeight, spot.current.getBoundingClientRect().bottom)) scrollTo(0);
+    });
+  };
+
   const soldOut = product && product.stock < 1;
 
   return (
-    <div className="pour-track" ref={track}>
-    <div className="pour" ref={root}>
+    <>
+    <div className="pour" ref={root} onFocus={uncover}>
       <section className="hero" id="home">
         <h1 className="hero__word" aria-label="Emblic Plus 100% natural hair oil">
           <span aria-hidden="true">Emb</span><span aria-hidden="true"><span className="hero__l">l</span>ic</span>
@@ -178,7 +191,7 @@ export default function Pour({ product }) {
         <span className="hero__bottle"><img src="/images/bottle.webp?v=2" width="142" height="600" alt="Emblic Plus Hair Oil, 200ml bottle" fetchpriority="high" draggable="false" /></span>
       </section>
 
-      <section className="about" id="about">
+      <section className="about">
         <div className="about__photo">
           <img src={PHOTO.src} width={PHOTO.w} height={PHOTO.h} alt="Long dark hair seen from behind, with oil running from the crown down the lengths" />
           <canvas aria-hidden="true" />
@@ -193,6 +206,8 @@ export default function Pour({ product }) {
       </section>
       <canvas className="pour__stream" aria-hidden="true" />
     </div>
-    </div>
+    {/* where "About" is on the page: links and the menu use this, because the pinned scene has no fixed place */}
+    <div className="about-spot" id="about" ref={spot} />
+    </>
   );
 }

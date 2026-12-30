@@ -48,9 +48,10 @@ export default function Home() {
   const single = products?.find((p) => p.slug === "hair-oil-200") || products?.[0];
 
   return (
-    <div ref={root}>
+    <div className="home" ref={root}>
       <Pour product={single} />
 
+      <div className="over">
       <section className="lead4" id="blend">
         <div className="lead4__head">
           <h2 className="h1">Four lead the blend.{" "}<br />Over thirty back them up.</h2>
@@ -91,6 +92,7 @@ export default function Home() {
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }

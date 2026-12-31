@@ -8,6 +8,7 @@ import { useShop } from "../context/ShopContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { api } from "../api.js";
 import { INGREDIENTS, TOTAL } from "../data/ingredients.js";
+import { trackProduct } from "../lib/analytics.js";
 import { gsap, useGSAP, useTitleReveal, prefersReduced } from "../lib/motion.js";
 import { money, imgSrc, fmtDate, useSeo, useJsonLd } from "../utils.js";
 import NotFound from "./NotFound.jsx";
@@ -115,6 +116,8 @@ export default function Product() {
 
   const p = data?.product;
 
+  useEffect(() => { if (p) trackProduct(p); }, [p?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Phones: the buy bar shows whenever the real buttons are off screen.
   useEffect(() => {
     if (!p || !buy.current) return;
@@ -149,7 +152,7 @@ export default function Product() {
 
   const soldOut = p.stock < 1;
   const maxQty = Math.min(20, p.stock);
-  const addToBag = () => add(p.slug, qty, p.name);
+  const addToBag = () => add(p, qty);
   const facts = [...(p.details || []), "Cash on delivery", ...(p.price >= settings.freeShippingAt ? [] : [`Free shipping over ${money(settings.freeShippingAt)}`]), "7-day easy returns"];
 
   return (

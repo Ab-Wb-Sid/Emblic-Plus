@@ -5,6 +5,7 @@ import Footer from "./Footer.jsx";
 import CartDrawer from "./CartDrawer.jsx";
 import SearchOverlay from "./SearchOverlay.jsx";
 import { useShop } from "../context/ShopContext.jsx";
+import { trackPage } from "../lib/analytics.js";
 import { ScrollTrigger, scrollTo, useSmoothScroll } from "../lib/motion.js";
 
 function ScrollManager() {
@@ -38,6 +39,9 @@ export default function Layout() {
 
   // a link inside the bag or search takes you to its page, not behind the panel
   useEffect(() => { closeDrawer(); closeSearch(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a moment later, so the page has set its own title
+  useEffect(() => { const t = setTimeout(trackPage, 500); return () => clearTimeout(t); }, [pathname]);
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && (closeDrawer(), closeSearch());

@@ -6,7 +6,7 @@
 
 export const POLICY = {
   brand: "Emblic Plus",
-  updated: "10 December 2026",
+  updated: "31 December 2026",
   reportDays: 7, // days after delivery to report a damaged, defective or wrong item
   sealedReturnDays: 7, // days after delivery to return an unopened, sealed product
   replyDays: "1 to 2 working days", // how fast we answer a return request
@@ -62,12 +62,13 @@ export function getLegal(doc, ctx) {
         {
           id: "cookies", title: "Cookies and similar technologies",
           blocks: [
-            P("This website uses only what it needs to work:"),
+            P("This website uses the following:"),
             UL([
               "**Login cookie:** if you log in, a secure cookie keeps you signed in for up to 7 days. It cannot be read by scripts on the page.",
               "**Cart storage:** your cart is saved in your browser's local storage so it is still there when you return. It stays on your device.",
+              "**Google Analytics cookies:** these show us how visitors find and use the shop: pages viewed, products added to the cart and orders placed, along with your device type and approximate location. We do not send Google your name, phone number, email or address, and we do not use this for personalised advertising.",
             ]),
-            P("We do not currently use advertising or analytics cookies. If that changes, we will update this policy first. You can clear cookies and site data in your browser settings at any time, but you will then be logged out and your cart will be emptied."),
+            P("We do not use advertising cookies. If that changes, we will update this policy first. To opt out of Google Analytics, block cookies in your browser or install Google's opt-out add-on from tools.google.com/dlpage/gaoptout. You can clear cookies and site data in your browser settings at any time, but you will then be logged out and your cart will be emptied."),
           ],
         },
         {
@@ -109,7 +110,7 @@ export function getLegal(doc, ctx) {
         },
         {
           id: "third", title: "Third-party services and links",
-          blocks: [P("To display this site we load fonts from Google Fonts and icons from the Cloudflare CDN, so those providers may see your IP address when a page loads. Our ingredient pages link to scientific articles and other websites. We are not responsible for their privacy practices.")],
+          blocks: [P("We use Google Analytics to measure visits, so Google processes the usage information described under cookies above. Our ingredient pages link to scientific articles and other websites. We are not responsible for their privacy practices.")],
         },
         {
           id: "children", title: "Children",

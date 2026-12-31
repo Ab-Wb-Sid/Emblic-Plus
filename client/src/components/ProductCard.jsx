@@ -67,7 +67,7 @@ export default function ProductCard({ p, index = 0, eager = false, as: Heading =
         {!soldOut && <StockNote stock={p.stock} />}
         <div className="pcard__buy">
           <Qty value={qty} max={Math.min(20, p.stock)} onChange={setQty} label={name} disabled={soldOut} />
-          <button className="btn" disabled={soldOut} onClick={() => add(p.slug, qty, p.name)} aria-label={soldOut ? `${name}, sold out` : `Add to bag, ${name}`}>{soldOut ? "Sold out" : "Add to bag"}</button>
+          <button className="btn" disabled={soldOut} onClick={() => add(p, qty)} aria-label={soldOut ? `${name}, sold out` : `Add to bag, ${name}`}>{soldOut ? "Sold out" : "Add to bag"}</button>
         </div>
       </div>
     </article>

@@ -129,7 +129,7 @@ Generate a secret with:
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-The front ends need `VITE_API_URL` (the API address) in production only. Never commit a `.env` file.
+The front ends need `VITE_API_URL` (the API address) in production only. The shop also takes an optional `VITE_GA_ID` (Google Analytics 4 measurement ID, `G-…`). Never commit a `.env` file.
 
 ## Project structure
 

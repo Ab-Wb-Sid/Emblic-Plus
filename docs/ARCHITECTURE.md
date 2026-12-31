@@ -279,6 +279,7 @@ Render settings are in [`render.yaml`](../render.yaml). Neither Pages project ha
 | Where | Variables |
 | --- | --- |
 | Both Pages projects (build time) | `VITE_API_URL=https://api.emblicplus.com` |
+| Shop Pages project, optional | `VITE_GA_ID=G-…` turns on Google Analytics 4 (`client/src/lib/analytics.js`) |
 | Render, in `render.yaml` | `NODE_ENV`, `NODE_VERSION`, `CLIENT_URLS`, `SHOP_URL`, `COOKIE_SAMESITE`, `COOKIE_SECURE`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` |
 | Render, typed in the dashboard | `MONGODB_URI`, `JWT_SECRET`, `JWT_ADMIN_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SMTP_USER`, `SMTP_PASS` |
 | Only on your computer, for seeding | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |

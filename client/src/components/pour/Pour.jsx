@@ -184,7 +184,7 @@ export default function Pour({ product }) {
         <div className="hero__buy">
           <p><span>{product?.size || "200ml"}</span><span>{product ? money(product.price) : "\u00a0"}</span></p>
           {product && !soldOut
-            ? <button className="btn" onClick={() => add(product.slug, 1, product.name)}>Add to bag</button>
+            ? <button className="btn" onClick={() => add(product)}>Add to bag</button>
             : <Link className="btn" to="/shop">{soldOut ? "Sold out, see the packs" : "Shop the oil"}</Link>}
         </div>
         <span className="hero__shadow" aria-hidden="true" />

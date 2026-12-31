@@ -8,6 +8,7 @@ import { CouponForm } from "./Cart.jsx";
 import { useShop } from "../context/ShopContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { api } from "../api.js";
+import { trackCheckout, trackPurchase } from "../lib/analytics.js";
 import { useTitleReveal } from "../lib/motion.js";
 import { CITIES, PHONE_RX, money, useSeo } from "../utils.js";
 
@@ -82,6 +83,15 @@ export default function Checkout() {
     setForm((f) => ({ ...f, firstName, lastName: rest.join(" "), phone: user.phone || "", email: user.email || "", address: a.address || "", city: a.city || "", postal: a.postal || "" }));
   }, [user]);
 
+  const counted = useRef(false);
+  useEffect(() => {
+    // right after "Buy it now" the prices are still those of the bag before it
+    const upToDate = cart.length === quote.lines.length && cart.every((c) => quote.lines.some((l) => l.slug === c.slug && l.qty === c.qty));
+    if (counted.current || !cart.length || !upToDate) return;
+    counted.current = true;
+    trackCheckout(quote);
+  }, [cart, quote]);
+
   if (!cart.length && !placed.current) return <Navigate to="/cart" replace />;
 
   const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErrors((x) => ({ ...x, [k]: undefined })); };
@@ -103,6 +113,7 @@ export default function Checkout() {
         paymentMethod: form.payment
       });
       placed.current = true;
+      trackPurchase(res.order);
       clear();
       navigate("/order-confirmed", { replace: true, state: res });
     } catch (err) {

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { api } from "../api.js";
+import { trackAdd } from "../lib/analytics.js";
 
 const ShopContext = createContext(null);
 export const useShop = () => useContext(ShopContext);
@@ -48,11 +49,12 @@ export function ShopProvider({ children }) {
     toastTimer.current = setTimeout(() => setToast((t) => ({ ...t, show: false })), 2800);
   }, []);
 
-  const add = useCallback((slug, qty = 1, name) => {
+  const add = useCallback(({ slug, name, size, price }, qty = 1) => {
     setCart((c) => {
       const line = c.find((i) => i.slug === slug);
       return line ? c.map((i) => (i.slug === slug ? { ...i, qty: Math.min(20, i.qty + qty) } : i)) : [...c, { slug, qty: Math.min(20, qty) }];
     });
+    trackAdd({ slug, name, size, price, qty });
     notify(`${name || "Item"} added to your bag`);
   }, [notify]);
 

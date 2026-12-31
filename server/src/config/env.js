@@ -9,6 +9,8 @@ export const env = {
   mongoUri: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/emblic-plus",
   jwtSecret: process.env.JWT_SECRET || "dev-customer-secret",
   jwtAdminSecret: process.env.JWT_ADMIN_SECRET || "dev-admin-secret",
+  // an admin who does nothing for this long is logged out
+  adminIdleMinutes: Math.min(720, Math.max(5, Number(process.env.ADMIN_IDLE_MINUTES) || 30)),
   clientUrls: (process.env.CLIENT_URLS || "http://localhost:5173,http://localhost:5174")
     .split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean),
   cookieSameSite: (process.env.COOKIE_SAMESITE || "lax").toLowerCase(),

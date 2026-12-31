@@ -13,8 +13,8 @@ import Settings from "./pages/Settings.jsx";
 const LINKS = [["/", "Overview"], ["/orders", "Orders"], ["/products", "Products"], ["/coupons", "Coupons"], ["/reviews", "Reviews"], ["/customers", "Customers"], ["/settings", "Settings"]];
 
 function Shell() {
-  const { user, ready, logout } = useAuth();
-  const { pathname } = useLocation();
+  const { user, ready, warning, logout } = useAuth();
+  const { pathname, search } = useLocation();
   const nav = useRef(null);
   // on phones the menu is a sideways strip: keep the current page's pill in view, and start each page at its top
   useEffect(() => {
@@ -25,7 +25,7 @@ function Shell() {
   }, [pathname, ready, user]);
 
   if (!ready) return <div className="boot">Loading…</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={{ from: pathname + search }} />;
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -37,6 +37,13 @@ function Shell() {
         </div>
       </aside>
       <main className="content"><Outlet /></main>
+      {warning && (
+        <div className="timeout" role="alert">
+          {warning.kind === "idle"
+            ? <><p>No activity for a while, so you'll be logged out soon. <span aria-hidden="true">{warning.seconds} seconds left.</span></p><button className="btn btn--sm">Stay logged in</button></>
+            : <p>For security, you'll be logged out in a few minutes. Save your work, then log in again.</p>}
+        </div>
+      )}
     </div>
   );
 }

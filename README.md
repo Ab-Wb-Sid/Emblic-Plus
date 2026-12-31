@@ -54,7 +54,7 @@ Scrolling tips the bottle. Once it has tipped, the oil pours by itself, runs dow
 **Built in**
 - The server sets every price. The browser only sends product and quantity.
 - Stock is reserved with atomic updates, so the last bottle can't be sold twice.
-- Customer and admin sessions are separate, in httpOnly cookies. Passwords are hashed with bcrypt.
+- Customer and admin sessions are separate, in httpOnly cookies. Admins are logged out after 30 minutes without activity. Passwords are hashed with bcrypt.
 - Input is validated with Zod. Helmet, a CORS allow-list and rate limits are on.
 - Works from 360px phones up, by keyboard, and with reduced motion.
 
@@ -115,6 +115,7 @@ Everything goes in `server/.env`. [`server/.env.example`](server/.env.example) l
 | `MONGODB_URI` | Yes | Database connection string |
 | `JWT_SECRET`, `JWT_ADMIN_SECRET` | Yes | Two different long random strings |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Yes | First admin login. Set the password before the first seed. |
+| `ADMIN_IDLE_MINUTES` | Optional | Minutes without activity before an admin is logged out. Default 30. |
 | `CLIENT_URLS` | Yes | Front-end addresses allowed to call the API |
 | `SHOP_URL` | Production | Shop address used in emails and the sitemap |
 | `COOKIE_SAMESITE`, `COOKIE_SECURE` | Production | Use `lax` and `true` over HTTPS |

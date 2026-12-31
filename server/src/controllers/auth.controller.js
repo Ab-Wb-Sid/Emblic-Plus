@@ -1,7 +1,7 @@
 import User from "../models/User.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, conflict, unauthorized, forbidden } from "../utils/ApiError.js";
-import { issueSession, clearSession } from "../middleware/auth.js";
+import { adminSession, issueSession, clearSession } from "../middleware/auth.js";
 
 
 const publicUser = (u) => ({ id: String(u._id), name: u.name, email: u.email, role: u.role, phone: u.phone, addresses: u.addresses });
@@ -49,12 +49,12 @@ export const adminLogin = asyncHandler(async (req, res) => {
   const user = await verifyCredentials(req.body);
   if (user.role !== "admin") throw forbidden("This account is not an admin.");
   issueSession(res, user, { admin: true });
-  res.json({ user: publicUser(user) });
+  res.json({ user: publicUser(user), session: adminSession() });
 });
 
 export const adminLogout = (_req, res) => { clearSession(res, { admin: true }); res.json({ ok: true }); };
 
-export const adminMe = (req, res) => res.json({ user: publicUser(req.admin) });
+export const adminMe = (req, res) => res.json({ user: publicUser(req.admin), session: adminSession(req.adminStart) });
 
 /* ---------- password (customers and admins) ---------- */
 const changePasswordFor = ({ admin }) => asyncHandler(async (req, res) => {

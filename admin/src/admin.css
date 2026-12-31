@@ -49,6 +49,12 @@ small { font-size: 14px; }
 .wide { grid-column: 1 / -1; margin-bottom: 40px; } .after { margin-top: 14px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: end; }
 
+/* the login is about to end */
+.timeout { position: fixed; z-index: 50; right: 16px; bottom: 16px; left: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; max-width: 620px; margin-left: auto; padding: 16px 22px; background: var(--lime); font-weight: 500; }
+.timeout p { flex: 1 1 260px; }
+.timeout span { font-variant-numeric: tabular-nums; }
+.login__notice { margin-bottom: 22px; padding: 14px 18px; background: var(--lime); font-weight: 500; }
+
 /* ---------- Controls ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 24px; border: 1px solid var(--green); border-radius: 99px; background: var(--green); color: #fff; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; transition: background .2s, color .2s; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }

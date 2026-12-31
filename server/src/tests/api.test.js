@@ -685,3 +685,35 @@ test("customer payment screenshot: waits for an admin, can be rejected and sent 
   assert.equal(screenshots[0].from, "customer");
   assert.equal(screenshots[0].usedOn, order.orderNumber);
 });
+
+test("admin session: ends when idle, moves on with activity, never outlives 12 hours", { skip }, async () => {
+  const { default: jwt } = await import("jsonwebtoken");
+  const { env } = await import("../config/env.js");
+  const { ADMIN_COOKIE, ADMIN_MAX } = await import("../middleware/auth.js");
+  const min = 60 * 1000;
+  const boss = await User.findOne({ email: "admin@test.pk" });
+  const now = Date.now();
+  // a session that started and was last used some minutes ago
+  const visit = async ({ startedAgo, usedAgo, idle = env.adminIdleMinutes + 3, start = now - startedAgo * min }) => {
+    const token = jwt.sign({ sub: String(boss._id), role: "admin", v: boss.tokenVersion || 0, start, iat: Math.floor((now - usedAgo * min) / 1000), exp: Math.floor((now + (idle - usedAgo) * min) / 1000) }, env.jwtAdminSecret);
+    const res = await fetch(`${base}/api/admin/auth/me`, { headers: { cookie: `${ADMIN_COOKIE}=${token}` } });
+    const set = res.headers.getSetCookie().find((c) => c.startsWith(`${ADMIN_COOKIE}=`));
+    return { status: res.status, body: await res.json(), renewed: set && jwt.decode(set.split(";")[0].split("=")[1]) };
+  };
+
+  assert.equal((await visit({ startedAgo: 60, usedAgo: 40 })).status, 401); // left alone too long
+  assert.equal((await visit({ startedAgo: 5, usedAgo: 5, start: null, idle: 720 })).status, 401); // the old 12 hour kind
+
+  const fresh = await visit({ startedAgo: 0.2, usedAgo: 0.2 });
+  assert.equal(fresh.status, 200);
+  assert.equal(fresh.renewed, undefined); // not on every single request
+
+  const active = await visit({ startedAgo: 100, usedAgo: 10 });
+  assert.equal(active.status, 200);
+  assert.equal(active.renewed.start, now - 100 * min); // still counted from the login
+  assert.ok(Math.abs(active.renewed.exp * 1000 - (Date.now() + (env.adminIdleMinutes + 3) * min)) < 10000);
+  assert.equal(active.body.session.idleMinutes, env.adminIdleMinutes);
+
+  const late = await visit({ startedAgo: 710, usedAgo: 2 });
+  assert.ok(late.renewed.exp * 1000 <= now - 710 * min + ADMIN_MAX + 1000);
+});

@@ -4,6 +4,10 @@ export class ApiError extends Error {
   constructor(status, message, errors) { super(message); this.status = status; this.errors = errors || {}; }
 }
 
+/** Set by AuthProvider: called when the server says the login is no longer valid. */
+let onExpired = () => {};
+export const whenExpired = (fn) => { onExpired = fn; };
+
 async function request(path, { method = "GET", body, form } = {}) {
   let res;
   try {
@@ -14,6 +18,7 @@ async function request(path, { method = "GET", body, form } = {}) {
     });
   } catch { throw new ApiError(0, "Can't reach the server."); }
   const data = await res.json().catch(() => null);
+  if (res.status === 401 && path !== "/auth/login") onExpired();
   if (!res.ok) throw new ApiError(res.status, data?.message || "Something went wrong", data?.errors);
   return data;
 }

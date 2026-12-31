@@ -132,7 +132,7 @@ Order lines store the **price at time of purchase**, so old orders stay correct 
 | Concern | How it is handled |
 | --- | --- |
 | **Authentication** | JWT stored in an **httpOnly cookie** (not readable by JavaScript). Passwords hashed with bcrypt. |
-| **Separate sessions** | Customers use cookie `ep_token` (7 days, signed with `JWT_SECRET`). Staff use cookie `ep_admin` (12 hours, signed with `JWT_ADMIN_SECRET`). A customer session cannot become an admin session. |
+| **Separate sessions** | Customers use cookie `ep_token` (7 days, signed with `JWT_SECRET`). Staff use cookie `ep_admin` (signed with `JWT_ADMIN_SECRET`; ends after 30 minutes without activity and at most 12 hours after login). A customer session cannot become an admin session. |
 | **Password change** | Needs the current password. It raises the user's `tokenVersion`, which ends every other session for that account; the browser making the change gets a fresh cookie. See [decision 0006](./decisions/0006-revoke-sessions-on-password-change.md). |
 | **Authorization** | `requireAdmin` re-reads the user and their role from the database on every request, never trusting the token alone. All `/api/admin/*` routes sit behind it. |
 | **Input validation** | Every write route validates its body with **Zod** schemas. |
@@ -237,6 +237,7 @@ sequenceDiagram
 | `PORT` | API port (default 5000) |
 | `MONGODB_URI` | MongoDB connection string |
 | `JWT_SECRET`, `JWT_ADMIN_SECRET` | Separate signing keys for shop and admin sessions |
+| `ADMIN_IDLE_MINUTES` | Minutes without activity before an admin is logged out (default 30) |
 | `CLIENT_URLS` | Comma-separated front-end origins allowed by CORS |
 | `COOKIE_SAMESITE`, `COOKIE_SECURE` | Cookie behaviour (strict defaults in production) |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created by `npm run seed` |
